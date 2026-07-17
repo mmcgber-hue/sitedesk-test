@@ -1,0 +1,2496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>SiteDesk TEAMS TEST</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0d1016">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SiteDesk">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+:root{
+  --bg:#0d1016;--surface:#151921;--surface2:#1c2230;--border:#252d3d;
+  --accent:#f59e0b;--accent2:#3b82f6;--green:#22c55e;--red:#ef4444;
+  --orange:#f97316;--text:#eef0f6;--muted:#6b7a99;--card-radius:16px;
+  --font-body:'Inter',sans-serif;--font-display:'Barlow Condensed',sans-serif;
+}
+/* High-contrast light theme for outdoor / sunlight use */
+html[data-theme="light"]{
+  --bg:#eef1f6;--surface:#ffffff;--surface2:#e9edf4;--border:#cdd6e4;
+  --accent:#d97706;--accent2:#1d4ed8;--green:#15803d;--red:#dc2626;
+  --orange:#ea580c;--text:#101826;--muted:#51607a;
+}
+html[data-theme="light"] body{background:var(--bg)}
+/* Tap feedback */
+button{transition:transform 0.08s ease}
+button:active{transform:scale(0.96)}
+.project-card:active{transform:scale(0.985)}
+.ptab:active,.stat-card:active{opacity:0.65}
+.theme-btn{background:var(--surface2);border:1px solid var(--border);border-radius:10px;width:38px;height:38px;font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);min-height:100vh;max-width:480px;margin:0 auto;padding-bottom:24px;font-size:16px;line-height:1.5}
+
+/* AUTH */
+.auth-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:30px 24px}
+.auth-logo{font-family:var(--font-display);font-weight:800;font-size:52px;letter-spacing:2px;margin-bottom:8px}
+.auth-logo span{color:var(--accent)}
+.auth-tagline{font-size:15px;color:var(--muted);margin-bottom:40px;text-align:center;line-height:1.5}
+.auth-card{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:28px 24px}
+.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--surface2);border-radius:12px;padding:4px;margin-bottom:24px}
+.auth-tab{padding:11px;text-align:center;border-radius:9px;font-family:var(--font-display);font-size:16px;font-weight:700;cursor:pointer;color:var(--muted);transition:all 0.2s}
+.auth-tab.active{background:var(--accent);color:#000}
+.auth-field{margin-bottom:16px}
+.auth-label{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.8px;color:var(--muted);margin-bottom:6px;display:block}
+.auth-input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:14px 16px;color:var(--text);font-family:var(--font-body);font-size:16px;outline:none;transition:border-color 0.2s}
+.auth-input:focus{border-color:var(--accent2)}
+.auth-btn{width:100%;padding:16px;background:var(--accent);border:none;border-radius:14px;font-family:var(--font-display);font-size:22px;font-weight:800;color:#000;cursor:pointer;margin-top:4px;transition:opacity 0.2s;letter-spacing:0.5px}
+.auth-btn:disabled{opacity:0.5;cursor:not-allowed}
+.auth-error{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);border-radius:10px;padding:12px 14px;font-size:14px;color:var(--red);margin-bottom:16px;display:none;line-height:1.4}
+.auth-error.show{display:block}
+
+/* APP */
+.app-screen{display:none}
+.app-screen.show{display:block}
+.header{background:var(--surface);border-bottom:1px solid var(--border);padding:16px 20px;position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between}
+.logo{font-family:var(--font-display);font-weight:800;font-size:28px;letter-spacing:1px}
+.logo span{color:var(--accent)}
+.header-right{display:flex;align-items:center;gap:10px}
+.avatar{width:38px;height:38px;background:linear-gradient(135deg,var(--accent),#f97316);border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:800;font-size:16px;color:#000}
+.logout-btn{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:7px 13px;font-family:var(--font-display);font-size:13px;font-weight:700;color:var(--muted);cursor:pointer;transition:all 0.15s}
+.logout-btn:hover{color:var(--red);border-color:var(--red)}
+.save-indicator{position:fixed;top:74px;right:12px;background:var(--green);color:#000;font-size:12px;font-weight:700;padding:5px 12px;border-radius:20px;opacity:0;transition:opacity 0.3s;z-index:150;pointer-events:none}
+.save-indicator.show{opacity:1}
+.loading-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:16px;color:var(--muted)}
+.spinner{width:42px;height:42px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* SUMMARY STRIP */
+.summary-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:16px 16px 8px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--card-radius);padding:16px 12px;text-align:center;cursor:pointer;transition:border-color 0.2s,transform 0.15s}
+.stat-card:active{transform:scale(0.97)}
+.stat-num{font-family:var(--font-display);font-size:34px;font-weight:800;line-height:1;margin-bottom:4px}
+.stat-label{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.5px}
+.stat-card.active .stat-num{color:var(--accent2)}
+.stat-card.attention .stat-num{color:var(--accent)}
+.stat-card.done .stat-num{color:var(--green)}
+
+/* FINANCE STRIP */
+.finance-strip{margin:0 16px 4px;background:var(--surface);border:1px solid var(--border);border-radius:var(--card-radius);overflow:hidden}
+.finance-strip-title{padding:10px 16px 6px;font-family:var(--font-display);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);border-bottom:1px solid var(--border)}
+.finance-strip-row{display:grid;grid-template-columns:repeat(4,1fr)}
+.fin-stat{padding:10px 8px 12px;border-right:1px solid var(--border);text-align:center}
+.fin-stat:last-child{border-right:none}
+.fin-num{font-family:var(--font-display);font-size:18px;font-weight:800;line-height:1;margin-bottom:3px}
+.fin-label{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;font-weight:600}
+
+/* SECTION */
+.section-header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px}
+.section-title{font-family:var(--font-display);font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted)}
+.add-btn{background:var(--accent);color:#000;border:none;border-radius:10px;padding:8px 16px;font-family:var(--font-display);font-size:15px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:5px;transition:opacity 0.2s;letter-spacing:0.3px}
+.add-btn:active{opacity:0.8}
+
+/* CARDS */
+.projects-list{padding:0 16px;display:flex;flex-direction:column;gap:12px}
+.project-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--card-radius);overflow:hidden;cursor:pointer;transition:border-color 0.2s,transform 0.15s;animation:slideIn 0.3s ease both}
+.project-card:active{transform:scale(0.985)}
+.project-card:hover{border-color:var(--accent2)}
+@keyframes slideIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.card-top{padding:16px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.card-left{flex:1;min-width:0}
+.project-name{font-family:var(--font-display);font-size:22px;font-weight:700;line-height:1.1;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.project-address{font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px}
+.status-badge{flex-shrink:0;font-family:var(--font-display);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;padding:4px 10px;border-radius:20px;margin-top:2px}
+.status-active{background:rgba(59,130,246,0.15);color:var(--accent2);border:1px solid rgba(59,130,246,0.3)}
+.status-urgent{background:rgba(239,68,68,0.15);color:var(--red);border:1px solid rgba(239,68,68,0.3)}
+.status-hold{background:rgba(245,158,11,0.15);color:var(--accent);border:1px solid rgba(245,158,11,0.3)}
+.status-done{background:rgba(34,197,94,0.15);color:var(--green);border:1px solid rgba(34,197,94,0.3)}
+.quick-info{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--border)}
+.quick-item{padding:11px 12px;border-right:1px solid var(--border);display:flex;flex-direction:column;gap:3px}
+.quick-item:last-child{border-right:none}
+.quick-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;font-weight:600}
+.quick-val{font-family:var(--font-display);font-size:16px;font-weight:700}
+.card-finance{border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(3,1fr)}
+.cf-item{padding:9px 10px;border-right:1px solid var(--border);display:flex;flex-direction:column;gap:2px}
+.cf-item:last-child{border-right:none}
+.cf-label{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:0.4px;font-weight:600}
+.cf-val{font-family:var(--font-display);font-size:15px;font-weight:700}
+.cf-val.won{color:var(--green)}.cf-val.lost{color:var(--red)}.cf-val.pending{color:var(--accent)}.cf-val.owed{color:var(--orange)}.cf-val.paid{color:var(--green)}
+.card-footer{padding:11px 16px 13px;border-top:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.progress-bar{flex:1;height:5px;background:var(--border);border-radius:3px;overflow:hidden}
+.progress-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--accent2),#60a5fa)}
+.progress-pct{font-family:var(--font-display);font-size:14px;font-weight:700;color:var(--muted);min-width:34px;text-align:right}
+.trades-row{display:flex;gap:5px;align-items:center}
+.trade-chip{font-size:10px;font-weight:600;padding:3px 8px;border-radius:6px;background:var(--surface2);border:1px solid var(--border);color:var(--muted);white-space:nowrap}
+
+/* PANEL */
+.panel-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:200;backdrop-filter:blur(6px)}
+.panel-overlay.open{display:block}
+.detail-panel{position:fixed;bottom:0;left:50%;transform:translateX(-50%) translateY(100%);width:100%;max-width:480px;background:var(--surface);border-top:1px solid var(--border);border-radius:22px 22px 0 0;z-index:201;max-height:92dvh;max-height:92vh;overflow-y:auto;transition:transform 0.35s cubic-bezier(0.34,1.56,0.64,1);-webkit-overflow-scrolling:touch;padding-bottom:env(keyboard-inset-height,0px)}
+.detail-panel.open{transform:translateX(-50%) translateY(0)}
+.panel-handle{width:44px;height:5px;background:var(--border);border-radius:3px;margin:14px auto 0}
+.panel-header{padding:16px 20px 12px;display:flex;align-items:flex-start;justify-content:space-between;border-bottom:1px solid var(--border)}
+.panel-title{font-family:var(--font-display);font-size:26px;font-weight:800}
+.panel-close{width:36px;height:36px;min-width:36px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;color:var(--muted)}
+.panel-tabs{display:flex;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--surface);z-index:5}
+.panel-tabs::-webkit-scrollbar{display:none}
+.ptab{flex:0 0 auto;min-width:80px;padding:13px 12px;text-align:center;font-family:var(--font-display);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all 0.15s}
+.ptab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.ptab-content{display:none}
+.ptab-content.active{display:block;min-height:60vh;min-height:60dvh}
+.ptab-content.tab-enter{animation:tabFade 0.18s ease}
+@keyframes tabFade{from{opacity:0}to{opacity:1}}
+.panel-section{padding:16px 20px;border-bottom:1px solid var(--border)}
+.panel-section-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:12px}
+.info-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);font-size:15px}
+.info-row:last-child{border-bottom:none}
+.info-icon{font-size:18px;width:26px;text-align:center;flex-shrink:0}
+.info-label{color:var(--muted);min-width:90px;font-size:13px;font-weight:500}
+.info-val{flex:1;font-weight:500;font-size:15px}
+.copy-btn{background:none;border:none;color:var(--accent2);font-size:20px;cursor:pointer;padding:4px 6px;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center}
+
+/* SUBS */
+.sub-list{display:flex;flex-direction:column;gap:10px}
+.sub-item{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--surface2);border-radius:12px;border:1px solid var(--border)}
+.sub-avatar{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:800;font-size:15px;flex-shrink:0}
+.sub-info{flex:1;min-width:0}
+.sub-name{font-weight:600;font-size:15px}
+.sub-trade{font-size:13px;color:var(--muted);margin-top:1px}
+.sub-actions{display:flex;gap:8px}
+.sub-btn{width:44px;height:44px;border-radius:10px;border:1px solid var(--border);background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;transition:background 0.15s}
+.sub-btn:active{background:var(--border)}
+
+/* TASKS */
+.task-list{display:flex;flex-direction:column;gap:8px}
+.task-item{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--surface2);border-radius:12px;border:1px solid var(--border);font-size:15px}
+.task-check{width:24px;height:24px;min-width:24px;border-radius:7px;border:2px solid var(--border);flex-shrink:0;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.2s;font-size:13px}
+.task-check.done{background:var(--green);border-color:var(--green)}
+.task-text{flex:1;font-size:15px}
+.task-text.done{text-decoration:line-through;color:var(--muted)}
+.task-due{font-size:12px;color:var(--muted);white-space:nowrap;font-weight:500}
+
+/* FINANCE PANEL */
+.fin-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.fin-box{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:14px}
+.fin-box-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:5px;font-weight:600}
+.fin-box-val{font-family:var(--font-display);font-size:24px;font-weight:800}
+.fin-box-val.green{color:var(--green)}.fin-box-val.red{color:var(--red)}.fin-box-val.amber{color:var(--accent)}.fin-box-val.blue{color:var(--accent2)}
+.fin-outcome-row{display:flex;gap:8px;margin-bottom:12px}
+.outcome-btn{flex:1;padding:14px 6px;border-radius:12px;border:2px solid var(--border);background:var(--surface2);font-family:var(--font-display);font-size:16px;font-weight:700;cursor:pointer;color:var(--muted);transition:all 0.15s;text-align:center;min-height:52px}
+.repeat-btn{background:var(--surface2);border:1px solid var(--accent2);color:var(--accent2);border-radius:9px;padding:6px 12px;font-family:var(--font-display);font-size:13px;font-weight:700;cursor:pointer;letter-spacing:0.3px}
+.week-header{display:flex;justify-content:space-between;align-items:center;font-family:var(--font-display);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:var(--muted);padding:10px 4px 6px;border-bottom:1px dashed var(--border);margin-bottom:6px}
+.week-header span:last-child{color:var(--accent2)}
+.hint-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface2);border:1px solid var(--accent2);border-radius:12px;padding:10px 14px;margin-top:12px;font-size:14px}
+.hint-bar button{background:var(--accent2);color:#fff;border:none;border-radius:9px;padding:8px 14px;font-family:var(--font-display);font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap}
+.outcome-btn.active-won{border-color:var(--green);background:rgba(34,197,94,0.12);color:var(--green)}
+.outcome-btn.active-lost{border-color:var(--red);background:rgba(239,68,68,0.12);color:var(--red)}
+.outcome-btn.active-pending{border-color:var(--accent);background:rgba(245,158,11,0.12);color:var(--accent)}
+.fin-edit-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.sticky-save{position:sticky;bottom:0;background:var(--surface);padding:12px 0 4px;margin-top:4px}
+.fin-input-group{display:flex;flex-direction:column;gap:5px}
+.fin-input-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;font-weight:600}
+.fin-input{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;color:var(--text);font-family:var(--font-body);font-size:15px;outline:none;transition:border-color 0.2s;width:100%}
+.fin-input:focus{border-color:var(--accent2)}
+.save-fin-btn{width:100%;padding:14px;background:var(--accent2);border:none;border-radius:12px;font-family:var(--font-display);font-size:18px;font-weight:800;color:#fff;cursor:pointer;margin-top:12px;min-height:50px}
+
+/* COST SUMMARY */
+.reorder-btns{display:flex;gap:6px;flex-shrink:0}
+.reorder-btn{width:36px;height:36px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--muted);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.15s}
+.reorder-btn:active{background:var(--border);color:var(--text)}
+.reorder-btn:disabled{opacity:0.2;cursor:not-allowed}
+.edit-project-btn{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:8px 14px;font-family:var(--font-display);font-size:14px;font-weight:700;color:var(--muted);cursor:pointer;display:flex;align-items:center;gap:6px;transition:all 0.15s;min-height:44px}
+.edit-project-btn:active{color:var(--accent);border-color:var(--accent)}
+.cost-summary{background:var(--surface2);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:12px}
+.cost-row{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border);font-size:14px}
+.cost-row:last-child{border-bottom:none}
+.cost-row-label{color:var(--muted);font-weight:500}
+.cost-row-val{font-family:var(--font-display);font-size:18px;font-weight:800}
+.cost-row.total{background:rgba(239,68,68,0.06)}
+.cost-row.total .cost-row-label{color:var(--text);font-weight:600}
+.cost-row.margin-good{background:rgba(34,197,94,0.06)}
+.cost-row.margin-bad{background:rgba(239,68,68,0.08)}
+
+/* FILES */
+.files-list{display:flex;flex-direction:column;gap:10px}
+.file-item{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;text-decoration:none;transition:border-color 0.15s}
+.file-item:hover{border-color:var(--accent2)}
+.file-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.file-icon.pdf{background:rgba(239,68,68,0.15)}.file-icon.drive{background:rgba(59,130,246,0.15)}.file-icon.doc{background:rgba(34,197,94,0.15)}.file-icon.other{background:rgba(245,158,11,0.15)}
+.file-info{flex:1;min-width:0}
+.file-name{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.file-meta{font-size:12px;color:var(--muted);margin-top:2px}
+.file-delete{width:44px;height:44px;border-radius:10px;border:1px solid var(--border);background:none;color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;flex-shrink:0;transition:all 0.15s}
+.file-delete:active{background:rgba(239,68,68,0.15);color:var(--red);border-color:var(--red)}
+.add-file-form{background:var(--surface2);border:1px dashed var(--border);border-radius:12px;padding:14px;margin-top:10px}
+.add-file-btn{width:100%;padding:13px;background:var(--accent2);border:none;border-radius:10px;font-family:var(--font-display);font-size:16px;font-weight:800;color:#fff;cursor:pointer;min-height:48px}
+.empty-note{text-align:center;padding:20px;color:var(--muted);font-size:14px;line-height:1.5}
+
+/* LOG ITEMS */
+.log-list{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.log-item{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:12px}
+.log-item-info{flex:1;min-width:0}
+.log-item-main{font-size:15px;font-weight:600}
+.log-item-sub{font-size:13px;color:var(--muted);margin-top:2px}
+.log-item-cost{font-family:var(--font-display);font-size:19px;font-weight:800;color:var(--accent);white-space:nowrap}
+.add-log-form{background:var(--surface2);border:1px dashed var(--border);border-radius:12px;padding:14px;margin-top:10px}
+.add-log-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:var(--muted);margin-bottom:12px}
+.log-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.log-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px}
+.add-log-btn{width:100%;padding:13px;background:var(--green);border:none;border-radius:10px;font-family:var(--font-display);font-size:16px;font-weight:800;color:#000;cursor:pointer;min-height:48px}
+
+/* PHOTOS */
+.photo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.photo-thumb{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;cursor:pointer;background:var(--surface2);border:1px solid var(--border)}
+.photo-thumb img{width:100%;height:100%;object-fit:cover}
+.photo-thumb-note{position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,0.75);padding:5px 7px;font-size:10px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.photo-thumb-del{position:absolute;top:5px;right:5px;width:26px;height:26px;background:rgba(239,68,68,0.9);border-radius:50%;border:none;color:#fff;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.photo-upload-btn{width:100%;padding:16px;background:var(--surface2);border:2px dashed var(--border);border-radius:12px;color:var(--muted);font-family:var(--font-display);font-size:17px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:all 0.2s;margin-bottom:10px;min-height:56px}
+.photo-upload-btn:active{border-color:var(--accent2);color:var(--accent2)}
+.uploading-indicator{text-align:center;padding:14px;color:var(--muted);font-size:14px;background:var(--surface2);border-radius:10px;margin-bottom:8px}
+.stage-filter-btn{padding:6px 12px;border-radius:20px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);font-size:12px;font-weight:600;cursor:pointer;transition:all 0.15s;white-space:nowrap}
+.stage-filter-btn.active{background:var(--accent);color:#000;border-color:var(--accent)}
+/* PHOTO DETAIL MODAL */
+.photo-detail-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.95);z-index:600;flex-direction:column}
+.photo-detail-overlay.open{display:flex}
+.photo-detail-header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0}
+.photo-detail-title{font-family:var(--font-display);font-size:20px;font-weight:700}
+.photo-detail-close{width:44px;height:44px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.photo-detail-img-wrap{flex:1;display:flex;align-items:center;justify-content:center;padding:16px;overflow:hidden}
+.photo-detail-img-wrap img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+.photo-detail-body{background:var(--surface);border-top:1px solid var(--border);padding:16px 20px;flex-shrink:0}
+.photo-detail-meta{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.photo-meta-chip{font-size:11px;padding:3px 10px;border-radius:20px;background:var(--surface2);border:1px solid var(--border);color:var(--muted);font-weight:600}
+.photo-detail-note{font-size:15px;font-weight:500;margin-bottom:12px;min-height:20px}
+.photo-comments{display:flex;flex-direction:column;gap:8px;margin-bottom:12px;max-height:140px;overflow-y:auto}
+.photo-comment{background:var(--surface2);border-radius:10px;padding:10px 14px;font-size:14px;display:flex;align-items:flex-start;gap:10px}
+.photo-comment-text{flex:1;line-height:1.5}
+.photo-comment-del{background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px;flex-shrink:0;padding:0 4px}
+.photo-comment-form{display:flex;gap:8px}
+.photo-comment-input{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 14px;color:var(--text);font-family:var(--font-body);font-size:14px;outline:none}
+.photo-comment-input:focus{border-color:var(--accent2)}
+.photo-comment-submit{width:44px;height:44px;background:var(--accent2);border:none;border-radius:10px;color:#fff;font-size:18px;cursor:pointer;flex-shrink:0}
+
+/* DRAWING PINS */
+.drawing-wrap{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:var(--surface2);margin-bottom:10px;cursor:crosshair;touch-action:none}
+.drawing-wrap img,.drawing-wrap canvas{width:100%;display:block;border-radius:12px}
+.drawing-hint{background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.3);border-radius:10px;padding:11px 14px;font-size:13px;color:var(--accent2);margin-bottom:10px;text-align:center;font-weight:500}
+.pin{position:absolute;width:32px;height:32px;border-radius:50%;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;font-family:var(--font-display);cursor:pointer;transform:translate(-50%,-50%);transition:transform 0.15s;box-shadow:0 2px 10px rgba(0,0,0,0.6);z-index:10;color:#fff}
+.pin::after{content:'';position:absolute;inset:-10px;border-radius:50%}
+.pin.hidden-by-filter,.pin-log-item.hidden-by-filter{display:none}
+.task-due.overdue{color:var(--red);font-weight:700}
+.search-bar{margin:8px 16px 0;display:flex;gap:8px}
+.search-input{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:11px 14px;color:var(--text);font-family:var(--font-body);font-size:15px;outline:none}
+.search-input:focus{border-color:var(--accent2)}
+.stat-card.selected{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.export-csv-btn{width:100%;margin-top:10px;padding:11px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;font-family:var(--font-display);font-size:14px;font-weight:700;color:var(--accent2);cursor:pointer;letter-spacing:0.3px}
+.pin:active{transform:translate(-50%,-50%) scale(1.2)}
+.pin.open-issue{background:var(--red)}
+.pin.in-progress{background:var(--accent)}
+.pin.complete{background:var(--green)}
+.pin.note{background:var(--accent2)}
+.drawing-upload-btn{width:100%;padding:16px;background:var(--surface2);border:2px dashed var(--border);border-radius:12px;color:var(--muted);font-family:var(--font-display);font-size:17px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:all 0.2s;margin-bottom:10px;min-height:56px}
+.drawing-upload-btn:active{border-color:var(--green);color:var(--green)}
+.pdf-page-controls{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--surface2);border-radius:10px;margin-bottom:8px;border:1px solid var(--border)}
+.pdf-page-btn{width:44px;height:44px;background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.pdf-page-btn:disabled{opacity:0.3;cursor:not-allowed}
+.pdf-page-info{font-family:var(--font-display);font-size:15px;font-weight:700;color:var(--muted)}
+.pin-log-item{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 14px;display:flex;align-items:flex-start;gap:12px;margin-bottom:8px}
+.pin-log-info{flex:1}
+.pin-log-title{font-size:15px;font-weight:600;margin-bottom:3px}
+.pin-log-sub{font-size:13px;color:var(--muted)}
+.pin-log-img{width:56px;height:56px;border-radius:8px;object-fit:cover;cursor:pointer}
+
+/* PANEL ACTIONS */
+.panel-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:16px 20px 24px}
+.action-btn{padding:15px;border-radius:14px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-family:var(--font-display);font-size:16px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;min-height:52px;transition:background 0.15s}
+.action-btn:active{background:var(--border)}
+
+/* LIGHTBOX */
+.lightbox{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.97);z-index:500;flex-direction:column;align-items:center;justify-content:center}
+.lightbox.open{display:flex}
+.lightbox img{max-width:100%;max-height:70vh;object-fit:contain;border-radius:10px}
+.lightbox-note{color:#fff;font-size:15px;margin-top:14px;padding:0 24px;text-align:center;font-weight:500}
+.lightbox-date{color:var(--muted);font-size:13px;margin-top:5px}
+.lightbox-close{position:absolute;top:20px;right:20px;width:48px;height:48px;background:rgba(255,255,255,0.1);border:none;border-radius:50%;color:#fff;font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+
+/* PIN MODAL & ADD PROJECT MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:300;align-items:flex-end;backdrop-filter:blur(6px)}
+.modal-overlay.open{display:flex}
+.modal{width:100%;max-width:480px;margin:0 auto;background:var(--surface);border-radius:22px 22px 0 0;border-top:1px solid var(--border);padding:22px 20px 44px;animation:slideUp 0.3s ease;max-height:90vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal-title{font-family:var(--font-display);font-size:24px;font-weight:800;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between}
+.field-group{margin-bottom:16px}
+.field-label{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:var(--muted);margin-bottom:7px}
+.field-input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:14px 16px;color:var(--text);font-family:var(--font-body);font-size:16px;outline:none;transition:border-color 0.2s}
+.field-input:focus{border-color:var(--accent2)}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.submit-btn{width:100%;padding:16px;background:var(--accent);border:none;border-radius:14px;font-family:var(--font-display);font-size:20px;font-weight:800;color:#000;cursor:pointer;margin-top:8px;min-height:54px;letter-spacing:0.3px}
+.submit-btn:active{opacity:0.85}
+
+/* TOAST */
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:var(--green);color:#000;font-weight:700;padding:12px 22px;border-radius:24px;font-family:var(--font-display);font-size:16px;z-index:999;opacity:0;transition:opacity 0.3s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1}
+.empty-state{text-align:center;padding:44px 20px;color:var(--muted)}
+.empty-state .big{font-size:52px;margin-bottom:12px}
+.empty-state p{font-size:15px;line-height:1.5}
+
+/* CRITICAL ERROR BANNER */
+.critical-err{position:fixed;top:0;left:0;right:0;background:#dc2626;color:#fff;font-size:14px;font-weight:700;padding:14px 18px;z-index:9999;text-align:center;line-height:1.4;box-shadow:0 4px 12px rgba(0,0,0,0.4);cursor:pointer}
+</style>
+</head>
+<body>
+
+<div class="loading-screen" id="loading-screen">
+  <div class="spinner"></div>
+  <div style="font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:700;margin-top:4px">Loading SiteDesk...</div>
+</div>
+
+<div class="auth-screen" id="auth-screen" style="display:none">
+  <div class="auth-logo">SITE<span>DESK</span></div>
+  <div class="auth-tagline">Construction project management<br>built for the real world</div>
+  <div class="auth-card">
+    <div class="auth-tabs">
+      <div class="auth-tab active" id="tab-login" onclick="showAuthTab('login')">Sign In</div>
+      <div class="auth-tab" id="tab-signup" onclick="showAuthTab('signup')">Sign Up</div>
+    </div>
+    <div class="auth-error" id="auth-error"></div>
+    <div class="auth-field"><label class="auth-label">Email</label><input class="auth-input" id="auth-email" type="email" placeholder="you@email.com"/></div>
+    <div class="auth-field"><label class="auth-label">Password</label><input class="auth-input" id="auth-password" type="password" placeholder="min 6 characters"/></div>
+    <button class="auth-btn" id="auth-submit-btn" onclick="handleAuth()">Sign In</button>
+  </div>
+</div>
+
+<!-- ── TEAMS: company gate — shown after login when user has no company ── -->
+<div class="auth-screen" id="company-gate" style="display:none">
+  <div class="auth-logo">SITE<span>DESK</span></div>
+  <div class="auth-tagline">You're signed in — now join your crew<br>or start your own company</div>
+  <div class="auth-card">
+    <div class="auth-tabs">
+      <div class="auth-tab active" id="gate-tab-create" onclick="showGateTab('create')">Start Company</div>
+      <div class="auth-tab" id="gate-tab-join" onclick="showGateTab('join')">Join a Crew</div>
+    </div>
+    <div class="auth-error" id="gate-error"></div>
+    <div id="gate-create-form">
+      <div class="auth-field"><label class="auth-label">Company Name</label><input class="auth-input" id="gate-company-name" placeholder="e.g. Murphy Construction"/></div>
+      <div class="auth-field"><label class="auth-label">Your Name</label><input class="auth-input" id="gate-my-name" placeholder="e.g. John Murphy"/></div>
+      <button class="auth-btn" onclick="createCompany()">Create Company</button>
+    </div>
+    <div id="gate-join-form" style="display:none">
+      <div class="auth-field"><label class="auth-label">Company Code</label><input class="auth-input" id="gate-join-code" placeholder="6-character code from your boss" maxlength="6" style="text-transform:uppercase"/></div>
+      <div class="auth-field"><label class="auth-label">Your Name</label><input class="auth-input" id="gate-join-name" placeholder="e.g. Pat Kelly"/></div>
+      <button class="auth-btn" onclick="joinCompany()">Request to Join</button>
+    </div>
+    <button class="logout-btn" style="width:100%;margin-top:14px" onclick="handleLogout()">Sign Out</button>
+  </div>
+</div>
+
+<!-- ── TEAMS: waiting for the owner to approve ── -->
+<div class="auth-screen" id="waiting-screen" style="display:none">
+  <div class="auth-logo">SITE<span>DESK</span></div>
+  <div class="auth-card" style="text-align:center">
+    <div style="font-size:42px;margin-bottom:12px">⏳</div>
+    <div style="font-family:var(--font-display);font-size:22px;font-weight:700;margin-bottom:8px">Waiting for approval</div>
+    <div style="color:var(--muted);font-size:14px;line-height:1.5;margin-bottom:18px">Your request to join <strong id="waiting-company-name"></strong> has been sent.<br>Ask the boss to approve you in their Crew screen.</div>
+    <button class="auth-btn" onclick="checkApproval()">Check Again</button>
+    <button class="logout-btn" style="width:100%;margin-top:12px" onclick="handleLogout()">Sign Out</button>
+  </div>
+</div>
+
+<div class="app-screen" id="app-screen">
+  <div class="save-indicator" id="save-indicator">Saved ✓</div>
+  <div class="header">
+    <div class="logo">SITE<span>DESK</span></div>
+    <div class="header-right">
+      <button class="theme-btn" id="crew-btn" onclick="openCrewModal()" title="Crew" style="display:none">👥</button>
+      <button class="theme-btn" id="theme-toggle" onclick="toggleTheme()" title="Light/dark mode">☀️</button>
+      <div class="avatar" id="user-avatar">U</div>
+      <button class="logout-btn" onclick="handleLogout()">Sign Out</button>
+    </div>
+  </div>
+  <div class="summary-strip">
+    <div class="stat-card active" id="filter-Active" onclick="filterByStatus('Active')"><div class="stat-num" id="count-active">0</div><div class="stat-label">Active</div></div>
+    <div class="stat-card attention" id="filter-Urgent" onclick="filterByStatus('Urgent')"><div class="stat-num" id="count-urgent">0</div><div class="stat-label">Urgent</div></div>
+    <div class="stat-card done" id="filter-Complete" onclick="filterByStatus('Complete')"><div class="stat-num" id="count-done">0</div><div class="stat-label">Complete</div></div>
+  </div>
+  <div class="finance-strip">
+    <div class="finance-strip-title">💰 Financial Overview</div>
+    <div class="finance-strip-row">
+      <div class="fin-stat"><div class="fin-num" id="fin-quoted" style="color:var(--accent2)">€0</div><div class="fin-label">Quoted</div></div>
+      <div class="fin-stat"><div class="fin-num" id="fin-won" style="color:var(--green)">€0</div><div class="fin-label">Won</div></div>
+      <div class="fin-stat"><div class="fin-num" id="fin-costs" style="color:var(--orange)">€0</div><div class="fin-label">Costs</div></div>
+      <div class="fin-stat"><div class="fin-num" id="fin-outstanding" style="color:var(--red)">€0</div><div class="fin-label">Owed</div></div>
+    </div>
+  </div>
+  <div class="search-bar"><input class="search-input" id="project-search" type="search" placeholder="🔍 Search projects, clients, addresses..." oninput="setProjectSearch(this.value)"></div>
+  <div class="section-header">
+    <span class="section-title">Projects</span>
+    <button class="add-btn" onclick="openModal()">+ Add Project</button>
+  </div>
+  <div class="projects-list" id="projects-list"></div>
+  <div style="display:flex;gap:8px;margin:18px 16px 0">
+    <button class="export-csv-btn" style="margin-top:0;display:none;border-color:var(--accent);color:var(--accent)" id="install-btn" onclick="installApp()">📲 Install App</button>
+    <button class="export-csv-btn" style="margin-top:0" onclick="exportBackup()">💾 Backup All Data</button>
+    <button class="export-csv-btn" style="margin-top:0" onclick="document.getElementById('restore-input').click()">📥 Restore</button>
+    <input type="file" id="restore-input" accept=".json,application/json" style="display:none" onchange="importBackup(this)"/>
+  </div>
+</div>
+
+<div class="panel-overlay" id="panel-overlay" onclick="closePanel()"></div>
+<div class="detail-panel" id="detail-panel">
+  <div class="panel-handle"></div>
+  <div class="panel-header">
+    <div><div class="panel-title" id="panel-name">—</div><div style="font-size:14px;color:var(--muted);margin-top:3px" id="panel-status-line">—</div></div>
+    <div class="panel-close" onclick="closePanel()">✕</div>
+  </div>
+  <div class="panel-tabs">
+    <div class="ptab active" onclick="switchTab('costs')">💰 Costs</div>
+    <div class="ptab" onclick="switchTab('hours')">⏱️ Hours</div>
+    <div class="ptab" onclick="switchTab('materials')">🧱 Mats</div>
+    <div class="ptab" onclick="switchTab('drawing')">📐 Plan</div>
+    <div class="ptab" onclick="switchTab('tasks')">✅ Tasks</div>
+    <div class="ptab" onclick="switchTab('photos')">📸 Photos</div>
+    <div class="ptab" onclick="switchTab('site')">📍 Site</div>
+  </div>
+  <div class="ptab-content active" id="tab-costs"></div>
+  <div class="ptab-content" id="tab-hours"></div>
+  <div class="ptab-content" id="tab-materials"></div>
+  <div class="ptab-content" id="tab-drawing"></div>
+  <div class="ptab-content" id="tab-tasks"></div>
+  <div class="ptab-content" id="tab-photos"></div>
+  <div class="ptab-content" id="tab-site"></div>
+</div>
+
+<div class="lightbox" id="lightbox">
+  <button class="lightbox-close" onclick="closeLightbox()">✕</button>
+  <img id="lightbox-img" src="" alt="">
+  <div class="lightbox-note" id="lightbox-note"></div>
+  <div class="lightbox-date" id="lightbox-date"></div>
+</div>
+
+<!-- PHOTO DETAIL -->
+<div class="photo-detail-overlay" id="photo-detail-overlay">
+  <div class="photo-detail-header">
+    <div class="photo-detail-title" id="pd-title">Photo Detail</div>
+    <button class="photo-detail-close" onclick="closePhotoDetail()">✕</button>
+  </div>
+  <div class="photo-detail-img-wrap"><img id="pd-img" src="" alt=""></div>
+  <div class="photo-detail-body">
+    <div class="photo-detail-meta" id="pd-meta"></div>
+    <div class="photo-detail-note" id="pd-note"></div>
+    <div id="pd-edit"></div>
+    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:var(--muted);margin-bottom:8px">Notes</div>
+    <div class="photo-comments" id="pd-comments"></div>
+    <div class="photo-comment-form">
+      <input class="photo-comment-input" id="pd-comment-input" placeholder="Add a note or comment..." onkeydown="if(event.key==='Enter')addPhotoComment()">
+      <button class="photo-comment-submit" onclick="addPhotoComment()">↑</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── TEAMS: crew management (owner only) ── -->
+<div class="modal-overlay" id="crew-modal" onclick="if(event.target===this)closeCrewModal()">
+  <div class="modal">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+      <div style="font-family:var(--font-display);font-size:24px;font-weight:700">👥 Crew</div>
+      <button class="theme-btn" onclick="closeCrewModal()">✕</button>
+    </div>
+    <div style="background:var(--surface2);border:1px dashed var(--accent);border-radius:14px;padding:14px;text-align:center;margin-bottom:18px">
+      <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;font-family:var(--font-display);font-weight:700">Company Join Code</div>
+      <div id="crew-join-code" style="font-family:var(--font-display);font-size:34px;font-weight:800;letter-spacing:6px;color:var(--accent);margin:4px 0">——————</div>
+      <button class="export-csv-btn" style="margin-top:4px" onclick="shareJoinCode()">📤 Share Code</button>
+    </div>
+    <div id="crew-pending"></div>
+    <div id="crew-list"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="pin-modal" onclick="closePinModal(event)">
+  <div class="modal">
+    <div class="modal-title">Drop Pin <span style="cursor:pointer;color:var(--muted);font-size:20px" onclick="document.getElementById('pin-modal').classList.remove('open')">✕</span></div>
+    <div class="field-group"><div class="field-label">Note / Issue</div><input class="field-input" id="pin-note" placeholder="Describe the issue or location"/></div>
+    <div class="field-group"><div class="field-label">Status</div>
+      <select class="field-input" id="pin-status">
+        <option value="open-issue">🔴 Open Issue</option>
+        <option value="in-progress">🟡 In Progress</option>
+        <option value="complete">🟢 Complete</option>
+        <option value="note">🔵 Note</option>
+      </select>
+    </div>
+    <div class="field-group">
+      <div class="field-label">Photo (optional)</div>
+      <button class="photo-upload-btn" onclick="document.getElementById('pin-photo-input').click()">📷 Attach Photo</button>
+      <div id="pin-photo-preview" style="display:none;margin-top:8px"><img id="pin-preview-img" style="width:100%;border-radius:10px" src=""></div>
+    </div>
+    <button class="submit-btn" onclick="savePinFromModal()">DROP PIN 📍</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="edit-modal" onclick="closeEditModalOutside(event)">
+  <div class="modal">
+    <div class="modal-title">Edit Project <span style="cursor:pointer;color:var(--muted);font-size:20px" onclick="closeEditModal()">✕</span></div>
+    <div class="field-group"><div class="field-label">Project Name</div><input class="field-input" id="ef-name" placeholder="e.g. Murphy Extension"/></div>
+    <div class="field-group"><div class="field-label">Address</div><input class="field-input" id="ef-address" placeholder="Full site address"/></div>
+    <div class="field-row">
+      <div class="field-group"><div class="field-label">Gate Code</div><input class="field-input" id="ef-gate" placeholder="#1234"/></div>
+      <div class="field-group"><div class="field-label">Status</div>
+        <select class="field-input" id="ef-status">
+          <option value="Active">Active</option><option value="Urgent">Urgent</option>
+          <option value="On Hold">On Hold</option><option value="Complete">Complete</option>
+        </select>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field-group"><div class="field-label">Client</div><input class="field-input" id="ef-client" placeholder="Client name"/></div>
+      <div class="field-group"><div class="field-label">Client Phone</div><input class="field-input" id="ef-phone" type="tel" placeholder="e.g. 087 123 4567"/></div>
+      <div class="field-group"><div class="field-label">Quote (€)</div><input class="field-input" id="ef-quoted" type="number" placeholder="85000"/></div>
+    </div>
+    <div class="field-group"><div class="field-label">Progress %</div><input class="field-input" id="ef-progress" type="number" min="0" max="100" placeholder="0"/></div>
+    <button class="submit-btn" onclick="saveEditProject()">SAVE CHANGES</button>
+    <button style="width:100%;padding:14px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);border-radius:14px;font-family:var(--font-display);font-size:16px;font-weight:700;color:var(--red);cursor:pointer;margin-top:10px" onclick="deleteProject()">Delete Project</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-overlay" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <div class="modal-title">New Project <span style="cursor:pointer;color:var(--muted);font-size:20px" onclick="closeModal()">✕</span></div>
+    <div class="field-group"><div class="field-label">Project Name</div><input class="field-input" id="f-name" placeholder="e.g. Murphy Extension"/></div>
+    <div class="field-group"><div class="field-label">Address</div><input class="field-input" id="f-address" placeholder="Full site address"/></div>
+    <div class="field-row">
+      <div class="field-group"><div class="field-label">Gate Code</div><input class="field-input" id="f-gate" placeholder="#1234"/></div>
+      <div class="field-group"><div class="field-label">Status</div>
+        <select class="field-input" id="f-status">
+          <option value="Active">Active</option><option value="Urgent">Urgent</option>
+          <option value="On Hold">On Hold</option><option value="Complete">Complete</option>
+        </select>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field-group"><div class="field-label">Client</div><input class="field-input" id="f-client" placeholder="Client name"/></div>
+      <div class="field-group"><div class="field-label">Client Phone</div><input class="field-input" id="f-phone" type="tel" placeholder="e.g. 087 123 4567"/></div>
+      <div class="field-group"><div class="field-label">Quote (€)</div><input class="field-input" id="f-quoted" type="number" placeholder="85000"/></div>
+    </div>
+    <div class="field-group"><div class="field-label">Progress %</div><input class="field-input" id="f-progress" type="number" min="0" max="100" placeholder="0"/></div>
+    <button class="submit-btn" onclick="addProject()">ADD PROJECT</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ONBOARDING WELCOME -->
+<div class="modal-overlay" id="welcome-overlay" style="z-index:700;align-items:center">
+  <div class="modal" style="border-radius:22px;max-width:420px;margin:0 16px;padding:32px 26px 30px">
+    <div style="text-align:center;margin-bottom:22px">
+      <div style="font-family:var(--font-display);font-weight:800;font-size:40px;letter-spacing:1.5px;line-height:1">SITE<span style="color:var(--accent)">DESK</span></div>
+      <div style="font-size:14px;color:var(--muted);margin-top:6px">Welcome aboard 👷</div>
+    </div>
+    <div style="font-size:15px;line-height:1.6;color:var(--text);margin-bottom:20px">
+      SiteDesk keeps every job in one place — photos, costs, hours and tasks — and it works even when you've no signal on site.
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:24px">
+      <div style="display:flex;gap:12px;align-items:flex-start">
+        <div style="font-size:20px;flex-shrink:0">📸</div>
+        <div style="font-size:14px;line-height:1.45"><strong>Snap site photos</strong> — tagged with date, GPS and stage. Export a clean report in one tap.</div>
+      </div>
+      <div style="display:flex;gap:12px;align-items:flex-start">
+        <div style="font-size:20px;flex-shrink:0">💰</div>
+        <div style="font-size:14px;line-height:1.45"><strong>Track costs &amp; hours</strong> — see your real margin on every job as you go.</div>
+      </div>
+      <div style="display:flex;gap:12px;align-items:flex-start">
+        <div style="font-size:20px;flex-shrink:0">📐</div>
+        <div style="font-size:14px;line-height:1.45"><strong>Drop pins on drawings</strong> — mark issues straight onto your floor plan or PDF.</div>
+      </div>
+    </div>
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 14px;font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:20px">
+      💡 We've added a <strong style="color:var(--text)">sample project</strong> so you can have a look around. Delete it whenever you're ready to add your own.
+    </div>
+    <button class="submit-btn" onclick="finishWelcome()">GET STARTED</button>
+  </div>
+</div>
+
+<input type="file" id="photo-capture-cam" accept="image/*" capture="environment" style="display:none">
+<input type="file" id="photo-capture-gal" accept="image/*" style="display:none">
+<input type="file" id="drawing-upload-input" accept="image/*,.pdf" style="display:none">
+<input type="file" id="pin-photo-input" accept="image/*" style="display:none" onchange="handlePinPhotoSelect(this)">
+
+<script>
+// PDF.js worker
+pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+const SURL='https://evynlseponxalppyzjsq.supabase.co'; // TEST project
+const SKEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV2eW5sc2Vwb254YWxwcHl6anNxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQxOTQ0NTMsImV4cCI6MjA5OTc3MDQ1M30.UghyzO8RXaRj-dcldzy-mMr9LuQGp5AAvfxklziDDTk'; // Supabase test project → Settings → API → anon public key
+
+// ── PATCH 1: Auto token refresh — fixes "data lost if I don't refresh" ──
+const sb=supabase.createClient(SURL,SKEY,{
+  auth:{
+    autoRefreshToken:true,
+    persistSession:true,
+    detectSessionInUrl:true,
+    storage:window.localStorage
+  }
+});
+
+let projects=[],currentProject=null,currentTab='costs',currentUser=null;
+let listFilter='all',projectSearch='';
+let companyCtx=null; // TEAMS: {companyId, memberId, role, displayName}
+const seeMoney=()=>!companyCtx||companyCtx.role==='owner';
+let pendingPinX=0,pendingPinY=0,pendingPinProjectId=null,pinPhotoFile=null;
+let pdfDoc=null,pdfCurrentPage=1,pdfTotalPages=1,currentDrawingProjectId=null;
+
+// ════════════════════════════════════════════════════════════
+//  OFFLINE LAYER — Round 1: local-first storage (IndexedDB)
+// ════════════════════════════════════════════════════════════
+const DB_NAME='sitedesk-local';
+const DB_VERSION=1;
+let _idb=null;
+
+// Open (or create) the local database
+function openLocalDB(){
+  return new Promise((res,rej)=>{
+    if(_idb){res(_idb);return;}
+    const req=indexedDB.open(DB_NAME,DB_VERSION);
+    req.onupgradeneeded=e=>{
+      const db=e.target.result;
+      // Stores all project records, keyed by their id
+      if(!db.objectStoreNames.contains('projects')){
+        db.createObjectStore('projects',{keyPath:'id'});
+      }
+      // Queue of changes waiting to sync to Supabase
+      if(!db.objectStoreNames.contains('syncQueue')){
+        db.createObjectStore('syncQueue',{keyPath:'queueId',autoIncrement:true});
+      }
+    };
+    req.onsuccess=e=>{_idb=e.target.result;res(_idb);};
+    req.onerror=e=>rej(e.target.error);
+  });
+}
+
+// Save one project record to local DB
+async function localSaveProject(p){
+  try{
+    const db=await openLocalDB();
+    return new Promise((res,rej)=>{
+      const tx=db.transaction('projects','readwrite');
+      tx.objectStore('projects').put(JSON.parse(JSON.stringify(p)));
+      tx.oncomplete=()=>res(true);
+      tx.onerror=()=>rej(tx.error);
+    });
+  }catch(e){console.warn('Local save failed:',e.message);return false;}
+}
+
+// Load all projects from local DB
+async function localLoadProjects(){
+  try{
+    const db=await openLocalDB();
+    return new Promise((res)=>{
+      const tx=db.transaction('projects','readonly');
+      const req=tx.objectStore('projects').getAll();
+      req.onsuccess=()=>res(req.result||[]);
+      req.onerror=()=>res([]);
+    });
+  }catch(e){console.warn('Local load failed:',e.message);return [];}
+}
+
+// Delete one project from local DB
+async function localDeleteProject(id){
+  try{
+    const db=await openLocalDB();
+    return new Promise((res)=>{
+      const tx=db.transaction('projects','readwrite');
+      tx.objectStore('projects').delete(id);
+      tx.oncomplete=()=>res(true);
+      tx.onerror=()=>res(false);
+    });
+  }catch(e){return false;}
+}
+
+// Replace entire local project set (used after a fresh server load)
+async function localReplaceAll(list){
+  try{
+    const db=await openLocalDB();
+    return new Promise((res)=>{
+      const tx=db.transaction('projects','readwrite');
+      const store=tx.objectStore('projects');
+      store.clear();
+      list.forEach(p=>store.put(JSON.parse(JSON.stringify(p))));
+      tx.oncomplete=()=>res(true);
+      tx.onerror=()=>res(false);
+    });
+  }catch(e){return false;}
+}
+
+// ── Sync queue: changes waiting to reach Supabase ──
+async function queueAdd(projectId){
+  try{
+    const db=await openLocalDB();
+    return new Promise((res)=>{
+      const tx=db.transaction('syncQueue','readwrite');
+      tx.objectStore('syncQueue').add({projectId,ts:Date.now()});
+      tx.oncomplete=()=>res(true);
+      tx.onerror=()=>res(false);
+    });
+  }catch(e){return false;}
+}
+async function queueGetAll(){
+  try{
+    const db=await openLocalDB();
+    return new Promise((res)=>{
+      const tx=db.transaction('syncQueue','readonly');
+      const req=tx.objectStore('syncQueue').getAll();
+      req.onsuccess=()=>res(req.result||[]);
+      req.onerror=()=>res([]);
+    });
+  }catch(e){return [];}
+}
+async function queueClear(){
+  try{
+    const db=await openLocalDB();
+    return new Promise((res)=>{
+      const tx=db.transaction('syncQueue','readwrite');
+      tx.objectStore('syncQueue').clear();
+      tx.oncomplete=()=>res(true);
+      tx.onerror=()=>res(false);
+    });
+  }catch(e){return false;}
+}
+// ════════════════════════════════════════════════════════════
+
+// ── PATCH 3: Form persistence to localStorage ──
+function setupFormPersistence(){
+  document.addEventListener('input',e=>{
+    if(e.target.classList&&e.target.classList.contains('fin-input')&&e.target.id){
+      try{localStorage.setItem('sd_input_'+e.target.id,e.target.value);}catch{}
+    }
+  });
+}
+function restoreFormInputs(){
+  document.querySelectorAll('.fin-input[id]').forEach(inp=>{
+    try{
+      const saved=localStorage.getItem('sd_input_'+inp.id);
+      if(saved&&!inp.value)inp.value=saved;
+    }catch{}
+  });
+}
+function clearSavedInput(id){
+  try{localStorage.removeItem('sd_input_'+id);}catch{}
+}
+
+// ── PATCH 2: Critical error banner that can't be missed ──
+function showCriticalError(msg){
+  let el=document.getElementById('critical-err');
+  if(!el){
+    el=document.createElement('div');
+    el.id='critical-err';
+    el.className='critical-err';
+    el.onclick=()=>el.remove();
+    document.body.appendChild(el);
+  }
+  el.innerHTML='⚠️ '+msg+'<div style="font-size:11px;font-weight:500;margin-top:6px;opacity:0.9">Tap to dismiss</div>';
+}
+
+async function init(){
+  const{data:{session}}=await sb.auth.getSession();
+  if(session){currentUser=session.user;await enterApp();}
+  else showAuth();
+  sb.auth.onAuthStateChange(async(e,s)=>{
+    if(e==='SIGNED_IN'){currentUser=s.user;await enterApp();}
+    else if(e==='SIGNED_OUT'){projects=[];currentUser=null;companyCtx=null;showAuth();}
+    else if(e==='TOKEN_REFRESHED'){console.log('Token refreshed automatically');}
+  });
+  _initRest(); // offline sync listeners
+}
+
+// ── TEAMS: company context + gate ──
+// companyCtx = {companyId, memberId, role:'owner'|'foreman'|'worker', displayName}
+async function enterApp(){
+  const m=await loadMembership();
+  if(m===undefined)return; // network error already shown
+  if(!m){showScreen('company-gate');return;}
+  if(!m.approved){
+    showScreen('waiting-screen');
+    const{data:c}=await sb.from('companies').select('name').eq('id',m.company_id).single();
+    if(c)document.getElementById('waiting-company-name').textContent=c.name;
+    return;
+  }
+  companyCtx={companyId:m.company_id,memberId:m.id,role:m.role,displayName:m.display_name};
+  applyRoleUI();
+  await loadProjects();
+  showApp();
+}
+async function loadMembership(){
+  try{
+    const{data,error}=await sb.from('members').select('*').eq('user_id',currentUser.id).limit(1);
+    if(error){showCriticalError('Could not check your company: '+error.message);return undefined;}
+    return data&&data[0]||null;
+  }catch(e){showCriticalError('Could not reach the server. Check your connection.');return undefined;}
+}
+function showScreen(id){
+  ['loading-screen','auth-screen','company-gate','waiting-screen'].forEach(s=>{
+    const el=document.getElementById(s);if(el)el.style.display=s===id?'flex':'none';
+  });
+  document.getElementById('app-screen').classList.remove('show');
+}
+function showGateTab(t){
+  document.getElementById('gate-tab-create').classList.toggle('active',t==='create');
+  document.getElementById('gate-tab-join').classList.toggle('active',t==='join');
+  document.getElementById('gate-create-form').style.display=t==='create'?'block':'none';
+  document.getElementById('gate-join-form').style.display=t==='join'?'block':'none';
+  document.getElementById('gate-error').textContent='';
+}
+async function createCompany(){
+  const name=document.getElementById('gate-company-name').value.trim();
+  const my=document.getElementById('gate-my-name').value.trim();
+  if(!name||!my){document.getElementById('gate-error').textContent='Fill in both fields';return;}
+  const{error}=await sb.rpc('create_company',{company_name:name,my_name:my});
+  if(error){document.getElementById('gate-error').textContent=error.message;return;}
+  await enterApp();
+}
+async function joinCompany(){
+  const code=document.getElementById('gate-join-code').value.trim();
+  const my=document.getElementById('gate-join-name').value.trim();
+  if(code.length!==6||!my){document.getElementById('gate-error').textContent='Enter the 6-character code and your name';return;}
+  const{error}=await sb.rpc('join_company',{code,my_name:my});
+  if(error){document.getElementById('gate-error').textContent=error.message;return;}
+  await enterApp();
+}
+async function checkApproval(){showToast('Checking…');await enterApp();}
+
+// ── TEAMS: role-aware UI (phase 1 — visual only; DB enforcement is phase 2) ──
+function applyRoleUI(){
+  const role=companyCtx?.role||'owner';
+  const owner=role==='owner';
+  document.getElementById('crew-btn').style.display=owner?'flex':'none';
+  // Non-owners: no Costs tab, no finance strip
+  document.querySelectorAll('.ptab')[0].style.display=owner?'':'none';
+  document.querySelectorAll('.finance-strip').forEach(el=>{el.style.display=owner?'':'none';});
+  if(!owner)currentTab='hours';
+}
+
+// ── TEAMS: crew management (owner) ──
+async function openCrewModal(){
+  document.getElementById('crew-modal').style.display='flex';
+  const{data:c}=await sb.from('companies').select('name,join_code').eq('id',companyCtx.companyId).single();
+  if(c)document.getElementById('crew-join-code').textContent=c.join_code;
+  const{data:members}=await sb.from('members').select('*').eq('company_id',companyCtx.companyId).order('created_at');
+  const{data:rates}=await sb.from('member_rates').select('*');
+  const rateOf=id=>(rates||[]).find(r=>r.member_id===id)?.hourly_rate??'';
+  const pending=(members||[]).filter(m=>!m.approved);
+  const active=(members||[]).filter(m=>m.approved);
+  document.getElementById('crew-pending').innerHTML=pending.length?`<div class="panel-section-title">Waiting Approval (${pending.length})</div>`+pending.map(m=>`
+    <div class="info-row"><span class="info-icon">🙋</span><span class="info-val" style="flex:1">${m.display_name}</span>
+    <button class="export-csv-btn" style="margin:0;width:auto;padding:8px 14px" onclick="approveMember('${m.id}')">✓ Approve</button>
+    <button class="file-delete" onclick="removeMember('${m.id}')">✕</button></div>`).join(''):'';
+  document.getElementById('crew-list').innerHTML=`<div class="panel-section-title" style="margin-top:14px">Crew (${active.length})</div>`+active.map(m=>{
+    const isMe=m.user_id===currentUser.id;
+    return`<div class="info-row" style="flex-wrap:wrap;gap:8px">
+      <span class="info-val" style="flex:1;min-width:100px">${m.display_name}${isMe?' (you)':''}</span>
+      ${isMe?`<span class="photo-meta-chip">Owner</span>`:`
+      <select class="fin-input" style="width:110px;padding:8px" onchange="setMemberRole('${m.id}',this.value)">
+        <option value="worker" ${m.role==='worker'?'selected':''}>Worker</option>
+        <option value="foreman" ${m.role==='foreman'?'selected':''}>Foreman</option>
+      </select>
+      <input class="fin-input" style="width:88px;padding:8px" type="number" placeholder="€/hr" value="${rateOf(m.id)}" onchange="setMemberRate('${m.id}',this.value)"/>
+      <button class="file-delete" onclick="removeMember('${m.id}')">✕</button>`}
+    </div>`;}).join('');
+}
+function closeCrewModal(){document.getElementById('crew-modal').style.display='none';}
+async function approveMember(id){
+  const{error}=await sb.from('members').update({approved:true}).eq('id',id);
+  if(error){showToast('Failed: '+error.message);return;}
+  showToast('Approved ✓');openCrewModal();
+}
+async function setMemberRole(id,role){
+  const{error}=await sb.from('members').update({role}).eq('id',id);
+  showToast(error?'Failed: '+error.message:'Role updated ✓');
+}
+async function setMemberRate(id,rate){
+  const{error}=await sb.from('member_rates').upsert({member_id:id,company_id:companyCtx.companyId,hourly_rate:parseFloat(rate)||0});
+  showToast(error?'Failed: '+error.message:'Rate saved ✓');
+}
+async function removeMember(id){
+  if(!confirm('Remove this person from the company?'))return;
+  const{error}=await sb.from('members').delete().eq('id',id);
+  if(error){showToast('Failed: '+error.message);return;}
+  showToast('Removed');openCrewModal();
+}
+function shareJoinCode(){
+  const code=document.getElementById('crew-join-code').textContent;
+  const text=`Join our crew on SiteDesk:\n1. Open ${location.origin}\n2. Sign up\n3. Tap "Join a Crew" and enter code: ${code}`;
+  if(navigator.share)navigator.share({text}).catch(()=>{});
+  else{copyText(text);}
+}
+
+async function _initRest(){
+  // ── Offline sync engine ──
+  // When the connection comes back, push any queued changes
+  window.addEventListener('online',()=>{
+    console.log('Back online — syncing');
+    runSync();
+  });
+  window.addEventListener('offline',()=>{
+    console.log('Connection lost');
+    showSyncStatus('offline');
+  });
+  // Retry the queue every 30 seconds in case a sync silently failed
+  setInterval(()=>{if(navigator.onLine)runSync();},30000);
+}
+function showApp(){
+  ['loading-screen','auth-screen','company-gate','waiting-screen'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none';});
+  document.getElementById('app-screen').classList.add('show');
+  document.getElementById('user-avatar').textContent=(currentUser?.email||'U')[0].toUpperCase();
+  render();
+  maybeShowOnboarding();
+}
+
+// ── ONBOARDING ──
+function onboardingKey(){
+  return 'sd_onboarded_'+(currentUser?.id||'anon');
+}
+async function maybeShowOnboarding(){
+  // Only for users who haven't seen it AND have no projects yet
+  let seen=false;
+  try{seen=localStorage.getItem(onboardingKey())==='1';}catch{}
+  if(seen)return;
+  if(projects.length>0){
+    // Existing user with data — mark as onboarded, don't interrupt
+    try{localStorage.setItem(onboardingKey(),'1');}catch{}
+    return;
+  }
+  document.getElementById('welcome-overlay').classList.add('open');
+}
+async function finishWelcome(){
+  document.getElementById('welcome-overlay').classList.remove('open');
+  try{localStorage.setItem(onboardingKey(),'1');}catch{}
+  // Create the sample project so the app isn't empty
+  await createDemoProject();
+}
+async function createDemoProject(){
+  const now=Date.now();
+  const demo={
+    id:'tmp'+now,
+    name:'⭐ SAMPLE — Murphy Extension',
+    client:'John Murphy',
+    address:'12 Oakfield Drive, Edenderry, Co. Offaly',
+    gate:'#2244',
+    status:'Active',
+    progress:45,
+    trades:['Groundwork','Blockwork'],
+    finance:{quoted:78000,outcome:'won',invoiced:35000,paid:20000},
+    files:[],
+    hours:[
+      {who:'Self',date:'02/05',hrs:8,rate:55},
+      {who:'Self',date:'03/05',hrs:8,rate:55},
+      {who:'Labourer',date:'03/05',hrs:8,rate:22}
+    ],
+    materials:[
+      {name:'Concrete blocks',supplier:'Roadstone',qty:400,unit:'blocks',cost:1.45},
+      {name:'Ready-mix C25',supplier:'Roadstone',qty:6,unit:'m³',cost:135}
+    ],
+    subs:[],
+    tasks:[
+      {text:'Pour foundation footings',who:'Self',due:'06/05',done:true},
+      {text:'Order roof trusses',who:'Self',due:'14/05',done:false},
+      {text:'Book electrician for first fix',who:'Sparks',due:'20/05',done:false}
+    ],
+    photos:[],
+    drawing:null,drawingType:'image',pins:[]
+  };
+  projects.unshift(demo);
+  render();
+  showToast('Sample project added — tap to explore');
+  // Save it (local-first, syncs in background)
+  await saveProject(demo);
+}
+function showAuth(){showScreen('auth-screen');}
+let authMode='login';
+function showAuthTab(m){
+  authMode=m;
+  document.getElementById('tab-login').classList.toggle('active',m==='login');
+  document.getElementById('tab-signup').classList.toggle('active',m==='signup');
+  document.getElementById('auth-submit-btn').textContent=m==='login'?'Sign In':'Create Account';
+  document.getElementById('auth-error').classList.remove('show');
+}
+async function handleAuth(){
+  const email=document.getElementById('auth-email').value.trim();
+  const pass=document.getElementById('auth-password').value;
+  const btn=document.getElementById('auth-submit-btn');
+  if(!email||!pass){showAuthErr('Please enter your email and password');return;}
+  btn.disabled=true;btn.textContent='Please wait...';
+  let err;
+  if(authMode==='login'){const r=await sb.auth.signInWithPassword({email,password:pass});err=r.error;}
+  else{const r=await sb.auth.signUp({email,password:pass});err=r.error;if(!err){showAuthErr('Account created! Check your email to confirm, then sign in.');btn.disabled=false;btn.textContent='Sign In';showAuthTab('login');return;}}
+  btn.disabled=false;btn.textContent=authMode==='login'?'Sign In':'Create Account';
+  if(err)showAuthErr(err.message);
+}
+function showAuthErr(m){const e=document.getElementById('auth-error');e.textContent=m;e.classList.add('show');}
+async function handleLogout(){await sb.auth.signOut();}
+
+// Map a raw server/local row into the app's project shape
+function normaliseProject(r){
+  return {
+    id:r.id,dbId:r.dbId||r.id,name:r.name,client:r.client||'',
+    address:r.address||'',gate:r.gate||'No gate',
+    status:r.status||'Active',progress:r.progress||0,
+    trades:r.trades||[],
+    finance:r.finance||{quoted:0,outcome:'pending',invoiced:0,paid:0},
+    files:r.files||[],hours:r.hours||[],materials:r.materials||[],
+    subs:r.subs||[],tasks:r.tasks||[],
+    photos:(r.photos||[]).map(ph=>({
+      url:ph.url||'',note:ph.note||'',stage:ph.stage||'',
+      ts:ph.ts||Date.now(),comments:ph.comments||[],
+      lat:ph.lat||null,lng:ph.lng||null,gpsAcc:ph.gpsAcc||null
+    })),
+    drawing:r.drawing||null,drawingType:r.drawing_type||r.drawingType||'image',pins:r.pins||[]
+  };
+}
+
+async function loadProjects(){
+  // 1. Load from device first — instant, works with no signal
+  const local=await localLoadProjects();
+  if(local.length){
+    projects=local.map(normaliseProject);
+    render();
+  }
+  // 2. Refresh from the server in the BACKGROUND — never block app startup
+  refreshFromServer(local.length);
+}
+async function refreshFromServer(hadLocal){
+  // If there are unsynced local changes, don't overwrite them — sync up instead
+  const queue=await queueGetAll();
+  if(queue.length>0){
+    showSyncStatus('pending');
+    runSync();
+    return;
+  }
+  try{
+    const fetchTimeout=new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),12000));
+    const r=await Promise.race([
+      sb.from('projects').select('*').order('created_at',{ascending:false}),
+      fetchTimeout
+    ]);
+    if(r.error){console.warn('Server load failed, using local copy:',r.error.message);return;}
+    projects=(r.data||[]).map(normaliseProject);
+    await localReplaceAll(projects);
+    render();
+    showSyncStatus('synced');
+  }catch(e){
+    console.warn('Server unreachable, using local copy:',e.message);
+    if(!hadLocal)showCriticalError('No connection and no local data yet. Connect to the internet to load your projects.');
+  }
+}
+
+// ── Push one project's data to Supabase. Returns true/false. ──
+async function pushToServer(p){
+  // Session check, never let it hang
+  try{
+    const sessionCheck=sb.auth.getSession();
+    const timeout=new Promise((_,rej)=>setTimeout(()=>rej(new Error('session-timeout')),4000));
+    const {data:{session}}=await Promise.race([sessionCheck,timeout]);
+    if(!session)return false;
+  }catch(e){console.warn('Session check skipped:',e.message);}
+
+  const pl={
+    company_id:companyCtx.companyId,
+    name:p.name,client:p.client,address:p.address,gate:p.gate,
+    status:p.status,progress:p.progress,
+    trades:p.trades||[],finance:p.finance||{},files:p.files||[],
+    hours:p.hours||[],materials:p.materials||[],subs:p.subs||[],
+    tasks:p.tasks||[],photos:p.photos||[]
+  };
+  if(p.drawing!==undefined)pl.drawing=p.drawing||null;
+  if(p.drawingType!==undefined)pl.drawing_type=p.drawingType||'image';
+  if(p.pins!==undefined)pl.pins=p.pins||[];
+
+  let error,data;
+  const hasRealId=p.dbId&&!String(p.dbId).startsWith('tmp');
+  try{
+    const dbTimeout=new Promise((_,rej)=>setTimeout(()=>rej(new Error('Save timed out')),15000));
+    if(hasRealId){
+      const r=await Promise.race([sb.from('projects').update(pl).eq('id',p.dbId),dbTimeout]);
+      error=r.error;
+    } else {
+      const r=await Promise.race([sb.from('projects').insert(pl).select().single(),dbTimeout]);
+      error=r.error;data=r.data;
+      if(!error&&data){
+        p.dbId=data.id;p.id=data.id;
+        // id changed — update local store under the new id
+        await localSaveProject(p);
+      }
+    }
+  } catch(e){
+    error={message:e.message||'Network error'};
+  }
+  if(error){console.warn('Server push failed:',error.message);return false;}
+  return true;
+}
+
+// ── Local-first save: stores instantly, syncs in background ──
+// Never blocks, never fails — your data is always safe on the device.
+async function saveProject(p){
+  // 1. Save to device immediately (fast — IndexedDB)
+  await localSaveProject(p);
+  showSyncStatus('saving');
+
+  // 2. Push to the server in the BACKGROUND so the UI never waits on the network
+  pushToServer(p).then(ok=>{
+    if(ok){
+      showSyncStatus('synced');
+      const i=document.getElementById('save-indicator');
+      if(i){i.classList.add('show');setTimeout(()=>i.classList.remove('show'),1500);}
+    }else{
+      queueAdd(p.id);
+      showSyncStatus('pending');
+    }
+  }).catch(()=>{queueAdd(p.id);showSyncStatus('pending');});
+
+  // Local save already succeeded — return now so callers can re-render instantly
+  return true;
+}
+
+// ── Sync indicator in the header ──
+function showSyncStatus(state){
+  let el=document.getElementById('sync-status');
+  if(!el){
+    el=document.createElement('div');
+    el.id='sync-status';
+    el.style.cssText='font-size:11px;font-weight:700;padding:5px 10px;border-radius:20px;font-family:var(--font-display);letter-spacing:0.3px;white-space:nowrap';
+    const hr=document.querySelector('.header-right');
+    if(hr)hr.insertBefore(el,hr.firstChild);
+  }
+  if(state==='saving'){el.textContent='⏳ Saving';el.style.background='var(--surface2)';el.style.color='var(--muted)';}
+  else if(state==='synced'){el.textContent='✓ Synced';el.style.background='rgba(34,197,94,0.15)';el.style.color='var(--green)';}
+  else if(state==='pending'){
+    queueGetAll().then(q=>{
+      el.textContent='⚠ '+q.length+' pending';
+      el.style.background='rgba(245,158,11,0.15)';el.style.color='var(--accent)';
+    });
+  }
+  else if(state==='offline'){el.textContent='📴 Offline';el.style.background='rgba(245,158,11,0.15)';el.style.color='var(--accent)';}
+}
+
+// ── Sync engine: push all queued changes when back online ──
+let _syncing=false;
+async function runSync(){
+  if(_syncing)return;
+  if(!navigator.onLine){showSyncStatus('offline');return;}
+  _syncing=true;
+  try{
+    const queue=await queueGetAll();
+    if(!queue.length){_syncing=false;return;}
+    // Unique project ids in the queue
+    const ids=[...new Set(queue.map(q=>q.projectId))];
+    let allOk=true;
+    for(const id of ids){
+      const p=projects.find(x=>x.id===id);
+      if(!p)continue;
+      const ok=await pushToServer(p);
+      if(!ok){allOk=false;break;}
+    }
+    if(allOk){
+      await queueClear();
+      showSyncStatus('synced');
+    }else{
+      showSyncStatus('pending');
+    }
+  }catch(e){console.warn('Sync run failed:',e.message);}
+  _syncing=false;
+}
+
+// ── Compress image before upload (~80-90% smaller, no visible quality loss) ──
+async function compressImage(file,maxDim=1920,quality=0.82){
+  // Skip non-images and PDFs
+  if(!file.type||!file.type.startsWith('image/'))return file;
+  // Skip if already small (<500KB)
+  if(file.size<500000)return file;
+  try{
+    const dataUrl=await new Promise((res,rej)=>{
+      const r=new FileReader();
+      r.onload=()=>res(r.result);
+      r.onerror=()=>rej(new Error('Read failed'));
+      r.readAsDataURL(file);
+    });
+    const img=await new Promise((res,rej)=>{
+      const i=new Image();
+      i.onload=()=>res(i);
+      i.onerror=()=>rej(new Error('Image load failed'));
+      i.src=dataUrl;
+    });
+    let{width,height}=img;
+    // Scale down so longest side is maxDim, keep aspect ratio
+    if(width>maxDim||height>maxDim){
+      const scale=maxDim/Math.max(width,height);
+      width=Math.round(width*scale);
+      height=Math.round(height*scale);
+    }
+    const canvas=document.createElement('canvas');
+    canvas.width=width;canvas.height=height;
+    const ctx=canvas.getContext('2d');
+    ctx.drawImage(img,0,0,width,height);
+    const blob=await new Promise(res=>canvas.toBlob(res,'image/jpeg',quality));
+    if(!blob)return file;
+    // If compression somehow made it bigger, use original
+    if(blob.size>=file.size)return file;
+    console.log(`Compressed: ${(file.size/1024).toFixed(0)}KB → ${(blob.size/1024).toFixed(0)}KB`);
+    return new File([blob],file.name.replace(/\.[^.]+$/,'.jpg'),{type:'image/jpeg'});
+  }catch(e){
+    console.warn('Compression failed, using original:',e.message);
+    return file;
+  }
+}
+
+// ── Delete an uploaded file from storage (cleanup orphans on save failure) ──
+async function deleteUploadedFile(publicUrl){
+  if(!publicUrl)return;
+  try{
+    // Extract storage path from public URL
+    const m=publicUrl.match(/\/sitedesk-photos\/(.+)$/);
+    if(!m)return;
+    await sb.storage.from('sitedesk-photos').remove([m[1]]);
+    console.log('Cleaned up orphan file:',m[1]);
+  }catch(e){console.warn('Orphan cleanup failed:',e.message);}
+}
+
+async function uploadFile(file,folder){
+  // Compress images before upload
+  if(folder==='photos'||folder==='pins'){
+    file=await compressImage(file);
+  }
+  const mimeToExt={'image/jpeg':'jpg','image/jpg':'jpg','image/png':'png',
+    'image/gif':'gif','image/webp':'webp','image/heic':'heic','image/heif':'heif',
+    'application/pdf':'pdf','video/mp4':'mp4','video/quicktime':'mov'};
+  const mimeMap={'jpg':'image/jpeg','jpeg':'image/jpeg','png':'image/png',
+    'gif':'image/gif','webp':'image/webp','heic':'image/heic','heif':'image/heif',
+    'pdf':'application/pdf','mp4':'video/mp4','mov':'video/quicktime'};
+  let ext='jpg';
+  if(file.type&&mimeToExt[file.type]){
+    ext=mimeToExt[file.type];
+  } else if(file.name&&file.name.includes('.')){
+    const fromName=file.name.split('.').pop().toLowerCase().split('?')[0];
+    if(fromName.length<=5&&mimeMap[fromName])ext=fromName;
+  }
+  const contentType=file.type||mimeMap[ext]||'application/octet-stream';
+  const path=`${currentUser.id}/${folder}/${Date.now()}.${ext}`;
+
+  // Get a fresh access token for the upload
+  let token=SKEY;
+  try{
+    const {data:{session}}=await sb.auth.getSession();
+    if(session&&session.access_token)token=session.access_token;
+  }catch(e){console.warn('Token fetch failed, using anon key');}
+
+  const uploadUrl=`${SURL}/storage/v1/object/sitedesk-photos/${path}`;
+
+  // Try the upload up to 3 times — a stalled attempt is aborted and retried
+  for(let attempt=1;attempt<=3;attempt++){
+    const controller=new AbortController();
+    const timeoutId=setTimeout(()=>controller.abort(),35000);
+    try{
+      const res=await fetch(uploadUrl,{
+        method:'POST',
+        headers:{
+          'Authorization':'Bearer '+token,
+          'apikey':SKEY,
+          'Content-Type':contentType,
+          'x-upsert':'false'
+        },
+        body:file,
+        signal:controller.signal
+      });
+      clearTimeout(timeoutId);
+      if(res.ok){
+        const{data}=sb.storage.from('sitedesk-photos').getPublicUrl(path);
+        return data.publicUrl;
+      }
+      // Non-OK response — read the error and decide
+      let errMsg='HTTP '+res.status;
+      try{const j=await res.json();errMsg=j.message||j.error||errMsg;}catch{}
+      console.error(`Upload attempt ${attempt} failed:`,errMsg);
+      // Auth errors won't fix themselves on retry — stop now
+      if(res.status===401||res.status===403){
+        showToast('Upload failed: '+errMsg);
+        return null;
+      }
+      // Other errors — fall through to retry
+      if(attempt===3){showToast('Upload failed: '+errMsg);return null;}
+    }catch(e){
+      clearTimeout(timeoutId);
+      const reason=e.name==='AbortError'?'timed out':e.message;
+      console.error(`Upload attempt ${attempt} exception:`,reason);
+      if(attempt===3){
+        showToast('Upload failed after 3 tries — check connection');
+        return null;
+      }
+      // brief pause before retry
+      await new Promise(r=>setTimeout(r,800));
+    }
+  }
+  return null;
+}
+
+function fmt(n){if(!n)return'€0';if(n>=1000)return'€'+(n/1000).toFixed(n%1000===0?0:1)+'k';return'€'+n;}
+function fmtF(n){return'€'+(n||0).toLocaleString();}
+function tHours(p){return(p.hours||[]).reduce((s,h)=>s+(h.hrs*h.rate),0);}
+function tMats(p){return(p.materials||[]).reduce((s,m)=>s+(m.qty*m.cost),0);}
+function tCosts(p){return tHours(p)+tMats(p);}
+function fIcon(url){const u=(url||'').toLowerCase();if(u.includes('drive.google'))return{i:'📁',c:'drive'};if(u.includes('.pdf')||u.includes('pdf'))return{i:'📄',c:'pdf'};if(u.includes('dropbox'))return{i:'📦',c:'drive'};return{i:'🔗',c:'other'};}
+function tAgo(ts){if(!ts)return'';const m=Math.floor((Date.now()-ts)/60000);if(m<1)return'just now';if(m<60)return m+'m ago';const h=Math.floor(m/60);if(h<24)return h+'h ago';return Math.floor(h/24)+'d ago';}
+function fmtDate(ts){if(!ts)return'';const d=new Date(ts);return d.toLocaleDateString('en-IE',{day:'numeric',month:'short',year:'numeric'})+' '+d.toLocaleTimeString('en-IE',{hour:'2-digit',minute:'2-digit'});}
+
+function filterByStatus(status){
+  listFilter=listFilter===status?'all':status;
+  ['Active','Urgent','Complete'].forEach(s=>document.getElementById('filter-'+s)?.classList.toggle('selected',listFilter===s));
+  render();
+}
+function setProjectSearch(v){projectSearch=v.trim().toLowerCase();render();}
+function render(){
+  const list=document.getElementById('projects-list');list.innerHTML='';
+  document.getElementById('count-active').textContent=projects.filter(p=>p.status==='Active').length;
+  document.getElementById('count-urgent').textContent=projects.filter(p=>p.status==='Urgent').length;
+  document.getElementById('count-done').textContent=projects.filter(p=>p.status==='Complete').length;
+  const won=projects.filter(p=>p.finance&&p.finance.outcome==='won');
+  document.getElementById('fin-quoted').textContent=fmt(projects.reduce((s,p)=>s+(p.finance?.quoted||0),0));
+  document.getElementById('fin-won').textContent=fmt(won.reduce((s,p)=>s+(p.finance?.quoted||0),0));
+  document.getElementById('fin-costs').textContent=fmt(projects.reduce((s,p)=>s+tCosts(p),0));
+  const inv=won.reduce((s,p)=>s+(p.finance?.invoiced||0),0),paid=won.reduce((s,p)=>s+(p.finance?.paid||0),0);
+  document.getElementById('fin-outstanding').textContent=fmt(inv-paid);
+  if(!projects.length){list.innerHTML='<div class="empty-state"><div class="big">🏗️</div><p>No projects yet — tap <strong>+ Add Project</strong> to get started</p></div>';return;}
+  const q=projectSearch;
+  const shown=projects.filter(p=>(listFilter==='all'||p.status===listFilter)&&(!q||`${p.name} ${p.address} ${p.client||''}`.toLowerCase().includes(q)));
+  const canReorder=listFilter==='all'&&!q;
+  if(!shown.length){list.innerHTML=`<div class="empty-state"><div class="big">🔍</div><p>No projects match${listFilter!=='all'?` <strong>${listFilter}</strong>`:''}${q?` "<strong>${q}</strong>"`:''} — tap the card or clear the search to reset</p></div>`;return;}
+  shown.forEach((p,i)=>{
+    const ri=projects.indexOf(p);
+    const f=p.finance||{},owed=(f.invoiced||0)-(f.paid||0);
+    const owedDays=owed>0&&f.invoicedAt?Math.floor((Date.now()-f.invoicedAt)/86400000):0;
+    const owedLabel=owed>0?fmt(owed)+(owedDays>=14?` ⚠ ${owedDays}d`:''):'Clear';
+    const sc={Active:'status-active',Urgent:'status-urgent','On Hold':'status-hold',Complete:'status-done'}[p.status]||'status-active';
+    const oc=f.outcome==='won'?'won':f.outcome==='lost'?'lost':'pending';
+    const ol=f.outcome==='won'?'✓ Won':f.outcome==='lost'?'✗ Lost':'⏳ Pending';
+    const pc=(p.photos||[]).length;
+    const card=document.createElement('div');card.className='project-card';
+    if(!render.painted)card.style.animationDelay=(i*0.05)+'s';else card.style.animation='none';
+    const reorderHTML=canReorder?`<div class="reorder-btns"><button class="reorder-btn" onclick="moveProject(event,${ri},-1)" ${ri===0?'disabled':''}>↑</button><button class="reorder-btn" onclick="moveProject(event,${ri},1)" ${ri===projects.length-1?'disabled':''}>↓</button></div>`:'';
+    card.innerHTML=`<div class="card-top"><div class="card-left"><div class="project-name">${p.name}</div><div class="project-address">📍 ${p.address}</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><div class="status-badge ${sc}">${p.status}</div>${reorderHTML}</div></div><div class="quick-info"><div class="quick-item"><span class="quick-label">Client</span><span class="quick-val">${(p.client||'').split(' ')[0]||'—'}</span></div><div class="quick-item"><span class="quick-label">Gate</span><span class="quick-val" style="font-size:13px">${p.gate}</span></div><div class="quick-item"><span class="quick-label">Photos</span><span class="quick-val">${pc} 📸</span></div></div>${seeMoney()?`<div class="card-finance"><div class="cf-item"><span class="cf-label">Quoted</span><span class="cf-val">${fmt(f.quoted)}</span></div><div class="cf-item"><span class="cf-label">Outcome</span><span class="cf-val ${oc}">${ol}</span></div><div class="cf-item"><span class="cf-label">Owed</span><span class="cf-val ${owed>0?'owed':'paid'}">${owedLabel}</span></div></div>`:''}<div class="card-footer"><div class="trades-row">${(p.trades||[]).map(t=>`<span class="trade-chip">${t}</span>`).join('')}</div><div class="progress-bar"><div class="progress-fill" style="width:${p.progress}%"></div></div><div class="progress-pct">${p.progress}%</div></div>`;
+    card.onclick=()=>openPanel(p.id);list.appendChild(card);
+  });
+  render.painted=true;
+}
+
+function switchTab(tab){
+  const changed=currentTab!==tab;
+  currentTab=tab;
+  if(!builtTabs[tab]&&currentProject)buildTab(currentProject.id,tab);
+  document.querySelectorAll('.ptab').forEach((t,i)=>{
+    const isActive=['costs','hours','materials','drawing','tasks','photos','site'][i]===tab;
+    t.classList.toggle('active',isActive);
+    if(isActive&&changed)t.scrollIntoView({behavior:'auto',block:'nearest',inline:'nearest'});
+  });
+  document.querySelectorAll('.ptab-content').forEach(c=>c.classList.remove('active','tab-enter'));
+  const el=document.getElementById('tab-'+tab);
+  el.classList.add('active');
+  if(changed){
+    void el.offsetWidth;el.classList.add('tab-enter');
+    const panel=document.getElementById('detail-panel');
+    const tabs=panel?.querySelector('.panel-tabs');
+    if(panel&&tabs&&panel.scrollTop>tabs.offsetTop)panel.scrollTop=tabs.offsetTop;
+  }
+}
+function openPanel(id){
+  currentProject=projects.find(p=>p.id===id);if(!currentProject)return;
+  const p=currentProject;
+  document.getElementById('panel-name').textContent=p.name;
+  document.getElementById('panel-status-line').textContent=`${p.client} · ${p.status}`;
+  builtTabs={};pdfDoc=null;
+  switchTab(seeMoney()?'costs':'hours');
+  document.getElementById('detail-panel').scrollTop=0;
+  document.getElementById('panel-overlay').classList.add('open');
+  document.getElementById('detail-panel').classList.add('open');
+}
+function closePanel(){
+  document.getElementById('panel-overlay').classList.remove('open');
+  document.getElementById('detail-panel').classList.remove('open');
+  pdfDoc=null;
+}
+
+// ── HTML builders for each tab — separated so we can re-render just one ──
+function buildSiteTabHTML(p,id){
+  const tel=(p.phone||'').replace(/[^+\d]/g,'');
+  return `
+<div class="panel-section">
+  <div class="panel-section-title" style="display:flex;align-items:center;justify-content:space-between">Site Info <button class="edit-project-btn" onclick="openEditModal('${id}')">✏️ Edit</button></div>
+  <div class="info-row"><span class="info-icon">📍</span><span class="info-label">Address</span><span class="info-val">${p.address}</span><button class="copy-btn" onclick="copyText('${p.address.replace(/'/g,"\\'")}')">📋</button></div>
+  <div class="info-row"><span class="info-icon">🔑</span><span class="info-label">Gate</span><span class="info-val">${p.gate}</span><button class="copy-btn" onclick="copyText('${p.gate.replace(/'/g,"\\'")}')">📋</button></div>
+  <div class="info-row"><span class="info-icon">👤</span><span class="info-label">Client</span><span class="info-val">${p.client}${p.phone?` · ${p.phone}`:''}</span>${tel?`<button class="copy-btn" onclick="window.location.href='tel:${tel}'">📞</button>`:''}</div>
+  <div class="info-row" style="border-bottom:none"><span class="info-icon">📊</span><span class="info-label">Progress</span><span class="info-val">${p.progress}% complete</span></div>
+</div>
+<div class="panel-actions">
+  ${tel?`<button class="action-btn" onclick="window.location.href='tel:${tel}'">📞 Call Client</button>`:''}
+  <button class="action-btn" onclick="window.open('https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent('${p.address.replace(/'/g,"\\'")}'),'_blank')">🗺️ Navigate</button>
+  <button class="action-btn" onclick="copyText('${p.gate.replace(/'/g,"\\'")}')">🔑 Copy Gate</button>
+  <button class="action-btn" onclick="shareProjectSummary('${id}')">📤 Share Summary</button>
+</div>
+<div class="panel-section" style="border-bottom:none">
+  <div class="panel-section-title">At a Glance</div>
+  ${atAGlanceHTML(p)}
+</div>`;
+}
+function timeAgo(ts){
+  if(!ts)return null;
+  const d=Math.floor((Date.now()-ts)/86400000);
+  if(d===0)return'today';if(d===1)return'yesterday';if(d<30)return d+'d ago';
+  return Math.floor(d/30)+'mo ago';
+}
+function atAGlanceHTML(p){
+  const lastPhoto=(p.photos||[])[0]?.ts;
+  const openPins=(p.pins||[]).filter(pn=>pn.status==='open-issue').length;
+  const tasks=p.tasks||[],openT=tasks.filter(t=>!t.done).length,overdueT=tasks.filter(isOverdue).length;
+  const f=p.finance||{},owed=(f.invoiced||0)-(f.paid||0);
+  const row=(icon,label,val,color,last)=>`<div class="info-row" ${last?'style="border-bottom:none"':''}><span class="info-icon">${icon}</span><span class="info-label">${label}</span><span class="info-val" ${color?`style="color:${color}"`:''}>${val}</span></div>`;
+  return row('📸','Last photo',lastPhoto?timeAgo(lastPhoto):'None yet','')
+    +row('📌','Open issues',openPins?`${openPins} on plan`:'None','')
+    +row('✅','Tasks',openT?`${openT} open${overdueT?` · ${overdueT} overdue`:''}`:'All done',overdueT?'var(--red)':'')
+    +(seeMoney()?row('💰','Owed',owed>0?fmt(owed):'Clear',owed>0?'var(--accent)':'var(--green)',true):'');
+}
+
+function buildPhotosTabHTML(p,id){
+  const sid=id.replace(/-/g,'');
+  const photos=p.photos||[];
+  const stages=['Before','During','After','Defect','Completion'];
+  const stageColors={Before:'#3b82f6',During:'#f59e0b',After:'#22c55e',Defect:'#ef4444',Completion:'#8b5cf6'};
+  const pgHTML=photos.length===0
+    ?`<div class="empty-note" style="padding:40px 20px;text-align:center">
+        <div style="font-size:48px;margin-bottom:12px">📸</div>
+        <div style="font-weight:600;margin-bottom:6px">No photos yet</div>
+        <div style="font-size:13px">Tap the button above to take your first site photo</div>
+      </div>`
+    :photos.map((ph,i)=>{
+        const sc=stageColors[ph.stage]||'#6b7a99';
+        const stageBadge=ph.stage?`<div style="position:absolute;top:5px;left:5px;background:${sc};color:#fff;font-size:9px;font-weight:700;padding:2px 7px;border-radius:4px;letter-spacing:0.5px;text-shadow:none">${ph.stage}</div>`:'';
+        const gps=ph.lat?`<div style="position:absolute;bottom:22px;right:5px;background:rgba(0,0,0,0.6);color:#fff;font-size:7px;padding:1px 4px;border-radius:3px">📍GPS</div>`:'';
+        return`<div class="photo-thumb" onclick="openPhotoDetail('${id}',${i})"><img src="${ph.url}" loading="lazy">${stageBadge}${gps}<div class="photo-thumb-note">${ph.note||fmtDate(ph.ts)}</div><button class="photo-thumb-del" onclick="delPhoto(event,'${id}',${i})">✕</button></div>`;
+      }).join('');
+  return `
+<div class="panel-section">
+  <div class="panel-section-title" style="display:flex;align-items:center;justify-content:space-between">📸 Photo Diary<span style="color:var(--muted);font-size:12px;font-weight:400">${photos.length} photo${photos.length!==1?'s':''}</span></div>
+  <div id="photo-uploading-${sid}" style="display:none"><div class="uploading-indicator">⏳ Uploading photo...</div></div>
+  <button class="photo-upload-btn" style="margin-bottom:12px" onclick="triggerPhotoGallery('${id}')">📷 Add Photo</button>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px" id="stage-filter-${sid}">
+    <button class="stage-filter-btn active" onclick="filterPhotos('${id}','all',this)">All</button>
+    ${stages.map(s=>`<button class="stage-filter-btn" onclick="filterPhotos('${id}','${s}',this)">${s}</button>`).join('')}
+  </div>
+  <div class="photo-grid" id="photo-grid-${sid}">${pgHTML}</div>
+</div>
+${photos.length>0?`<div class="panel-section" style="border-bottom:none">
+  <button class="save-fin-btn" style="background:var(--surface2);color:var(--text);border:1px solid var(--border)" onclick="generatePhotoReport('${id}')">📋 Download Site Report</button>
+  <div style="font-size:12px;color:var(--muted);text-align:center;margin-top:8px">Opens as HTML · Print to PDF from browser</div>
+</div>`:''}`;
+}
+
+function buildCostsTabHTML(p,id){
+  const sid=id.replace(/-/g,'');
+  const f=p.finance||{},owed=(f.invoiced||0)-(f.paid||0);
+  const lc=tHours(p),mc=tMats(p),tc=lc+mc,margin=(f.quoted||0)-tc,mp=f.quoted?Math.round((margin/f.quoted)*100):0;
+  const wc=f.outcome==='won'?'active-won':'',llc=f.outcome==='lost'?'active-lost':'',pc2=f.outcome==='pending'?'active-pending':'';
+  return `<div class="panel-section"><div class="panel-section-title">Cost Breakdown</div><div class="cost-summary"><div class="cost-row"><span class="cost-row-label">Labour</span><span class="cost-row-val" style="color:var(--accent2)">${fmtF(lc)}</span></div><div class="cost-row"><span class="cost-row-label">Materials</span><span class="cost-row-val" style="color:var(--accent)">${fmtF(mc)}</span></div><div class="cost-row total"><span class="cost-row-label">Total Costs</span><span class="cost-row-val" style="color:var(--orange)">${fmtF(tc)}</span></div><div class="cost-row"><span class="cost-row-label">Quote Value</span><span class="cost-row-val" style="color:var(--accent2)">${fmtF(f.quoted)}</span></div><div class="cost-row ${margin>=0?'margin-good':'margin-bad'}"><span class="cost-row-label" style="font-weight:600;color:var(--text)">Margin</span><span class="cost-row-val" style="color:${margin>=0?'var(--green)':'var(--red)'}">${fmtF(margin)} (${mp}%)</span></div></div><div class="fin-grid"><div class="fin-box"><div class="fin-box-label">Invoiced</div><div class="fin-box-val amber">${fmtF(f.invoiced)}</div></div><div class="fin-box"><div class="fin-box-label">Paid</div><div class="fin-box-val green">${fmtF(f.paid)}</div></div><div class="fin-box"><div class="fin-box-label">Outstanding</div><div class="fin-box-val ${owed>0?'red':'green'}">${owed>0?fmtF(owed):'Clear ✓'}</div></div><div class="fin-box"><div class="fin-box-label">Quote</div><div class="fin-box-val blue">${fmtF(f.quoted)}</div></div></div>
+  <div class="panel-section-title" style="margin-top:16px;margin-bottom:10px">Quote Outcome</div>
+  <div style="display:flex;gap:8px;margin-bottom:12px">
+    <button class="outcome-btn ${wc}" onclick="setOutcome('${id}','won')">✓ Won</button>
+    <button class="outcome-btn ${llc}" onclick="setOutcome('${id}','lost')">✗ Lost</button>
+    <button class="outcome-btn ${pc2}" onclick="setOutcome('${id}','pending')">⏳ Pending</button>
+  </div>
+  <div class="fin-edit-grid"><div class="fin-input-group"><div class="fin-input-label">Quote €</div><input class="fin-input" id="fq${sid}" type="number" value="${f.quoted||''}" placeholder="0"/></div><div class="fin-input-group"><div class="fin-input-label">Invoiced €</div><input class="fin-input" id="fi${sid}" type="number" value="${f.invoiced||''}" placeholder="0"/></div><div class="fin-input-group"><div class="fin-input-label">Paid €</div><input class="fin-input" id="fp${sid}" type="number" value="${f.paid||''}" placeholder="0"/></div></div><div class="sticky-save"><button class="save-fin-btn" onclick="saveFinance('${id}')">Save Financials</button></div></div>`;
+}
+
+function parseEntryDate(d){
+  const m=/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/.exec((d||'').trim());
+  if(!m)return null;
+  let y=m[3]?parseInt(m[3]):new Date().getFullYear();
+  if(y<100)y+=2000;
+  const dt=new Date(y,parseInt(m[2])-1,parseInt(m[1]));
+  return isNaN(dt.getTime())?null:dt;
+}
+function weekStartOf(dt){const d=new Date(dt);d.setDate(d.getDate()-((d.getDay()+6)%7));d.setHours(0,0,0,0);return d;}
+function buildHoursTabHTML(p,id){
+  const sid=id.replace(/-/g,'');
+  const lc=tHours(p);
+  let hHTML;
+  if(!p.hours?.length){
+    hHTML='<div class="empty-note">⏱️ No hours logged yet</div>';
+  }else{
+    // Group by week (Mon start), newest week first; unparseable dates last
+    const groups=new Map();
+    const visibleHours=companyCtx?.role==='worker'?p.hours.map((h,i)=>({h,i})).filter(e=>e.h.who===companyCtx.displayName):p.hours.map((h,i)=>({h,i}));
+    visibleHours.forEach(({h,i})=>{
+      const dt=parseEntryDate(h.date);
+      const key=dt?weekStartOf(dt).getTime():'undated';
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push({h,i});
+    });
+    const keys=[...groups.keys()].sort((a,b)=>{
+      if(a==='undated')return 1;if(b==='undated')return -1;return b-a;
+    });
+    const item=({h,i})=>`<div class="log-item"><div class="log-item-info"><div class="log-item-main">${h.who}</div><div class="log-item-sub">${h.date} · ${h.hrs}hrs${seeMoney()?` @ €${h.rate}/hr`:''}</div></div>${seeMoney()?`<span class="log-item-cost">${fmtF(h.hrs*h.rate)}</span>`:''}<button class="file-delete" onclick="delHour('${id}',${i})">✕</button></div>`;
+    hHTML=keys.map(k=>{
+      const entries=groups.get(k);
+      const hrs=entries.reduce((s,e)=>s+e.h.hrs,0);
+      const cost=entries.reduce((s,e)=>s+e.h.hrs*e.h.rate,0);
+      const label=k==='undated'?'No date':'W/c '+new Date(k).toLocaleDateString('en-IE',{day:'2-digit',month:'2-digit'});
+      return`<div class="week-header"><span>${label}</span><span>${hrs}hrs${seeMoney()?` · ${fmtF(cost)}`:''}</span></div>`+entries.map(item).join('');
+    }).join('');
+  }
+  return `<div class="panel-section"><div class="panel-section-title">Hours on Site ${seeMoney()?`<span style="color:var(--accent2);margin-left:8px">${fmtF(lc)} total</span>`:''}</div><div class="log-list" id="hours-list-${sid}">${hHTML}</div><div class="add-log-form"><div class="add-log-title" style="display:flex;align-items:center;justify-content:space-between">Log Hours${p.hours?.length?`<button class="repeat-btn" onclick="repeatLastHour('${id}')">↻ Same as last</button>`:''}</div><div class="log-grid"><div class="fin-input-group"><div class="fin-input-label">Who</div><input class="fin-input" id="hw${sid}" placeholder="Name / Trade" value="${companyCtx&&companyCtx.role!=='owner'?companyCtx.displayName:''}" ${companyCtx?.role==='worker'?'readonly style="opacity:0.7"':''}/></div><div class="fin-input-group"><div class="fin-input-label">Date</div><input class="fin-input" id="hd${sid}" type="date" value="${new Date().toISOString().slice(0,10)}"/></div></div><div class="log-grid"><div class="fin-input-group"><div class="fin-input-label">Hours</div><input class="fin-input" id="hh${sid}" type="number" placeholder="8"/></div>${(companyCtx?.role==='owner')?`<div class="fin-input-group"><div class="fin-input-label">Rate €/hr</div><input class="fin-input" id="hr${sid}" type="number" placeholder="45"/></div>`:`<input type="hidden" id="hr${sid}" value="0"/>`}</div><div class="sticky-save"><button class="add-log-btn" onclick="addHour('${id}')">+ Log Hours</button></div></div>${p.hours?.length?`<button class="export-csv-btn" onclick="exportHoursCSV('${id}')">⬇ Export Hours CSV</button>`:''}</div>`;
+}
+
+function buildMaterialsTabHTML(p,id){
+  const sid=id.replace(/-/g,'');
+  const mc=tMats(p);
+  const mHTML=!p.materials?.length?'<div class="empty-note">🧱 No materials logged yet</div>':p.materials.map((m,i)=>`<div class="log-item"><div class="log-item-info"><div class="log-item-main">${m.name}</div><div class="log-item-sub">${m.supplier||'—'} · ${m.qty} ${m.unit||'units'}${seeMoney()?` @ €${m.cost} each`:''}</div></div>${seeMoney()?`<span class="log-item-cost">${m.cost>0?fmtF(m.qty*m.cost):'⚠ price?'}</span>`:''}<button class="file-delete" onclick="delMat('${id}',${i})">✕</button></div>`).join('');
+  return `<div class="panel-section"><div class="panel-section-title">Materials Used ${seeMoney()?`<span style="color:var(--accent);margin-left:8px">${fmtF(mc)} total</span>`:''}</div><div class="log-list" id="mats-list-${sid}">${mHTML}</div><div class="add-log-form"><div class="add-log-title">Add Material</div><div class="log-grid"><div class="fin-input-group"><div class="fin-input-label">Material</div><input class="fin-input" id="mn${sid}" placeholder="e.g. Plasterboard 12mm"/></div><div class="fin-input-group"><div class="fin-input-label">Supplier</div><input class="fin-input" id="ms${sid}" placeholder="e.g. Murdocks"/></div></div><div class="log-grid-3"><div class="fin-input-group"><div class="fin-input-label">Qty</div><input class="fin-input" id="mq${sid}" type="number" placeholder="10"/></div><div class="fin-input-group"><div class="fin-input-label">Unit</div><input class="fin-input" id="mu${sid}" placeholder="sheets"/></div>${seeMoney()?`<div class="fin-input-group"><div class="fin-input-label">€/unit</div><input class="fin-input" id="mc${sid}" type="number" placeholder="18"/></div>`:`<input type="hidden" id="mc${sid}" value="0"/>`}</div><div class="sticky-save"><button class="add-log-btn" style="background:var(--accent);color:#000" onclick="addMat('${id}')">+ Add Material</button></div></div>${p.materials?.length?`<button class="export-csv-btn" onclick="exportMatsCSV('${id}')">⬇ Export Materials CSV</button>`:''}</div>`;
+}
+
+function fmtDue(due){
+  if(/^\d{4}-\d{2}-\d{2}$/.test(due)){const[y,m,d]=due.split('-');return`${d}/${m}`;}
+  return due;
+}
+function isOverdue(t){
+  return !t.done&&/^\d{4}-\d{2}-\d{2}$/.test(t.due||'')&&t.due<new Date().toISOString().slice(0,10);
+}
+function buildTasksTabHTML(p,id){
+  const sid=id.replace(/-/g,'');
+  const taskDone=p.tasks?.filter(t=>t.done).length||0;
+  const taskTotal=p.tasks?.length||0;
+  const sorted=(p.tasks||[]).map((t,i)=>({t,i})).sort((a,b)=>(a.t.done?1:0)-(b.t.done?1:0));
+  const tasksHTML=!taskTotal
+    ?`<div class="empty-note"><div style="font-size:36px;margin-bottom:10px">✅</div><div>No tasks yet — add one below</div></div>`
+    :sorted.map(({t,i})=>{
+      const od=isOverdue(t);
+      return`<div class="task-item" data-task-idx="${i}"><div class="task-check ${t.done?'done':''}" onclick="toggleTask('${id}',${i})">${t.done?'✓':''}</div><div style="flex:1;min-width:0"><span class="task-text ${t.done?'done':''}">${t.text}</span>${t.who?`<div style="font-size:11px;color:var(--muted);margin-top:2px">👤 ${t.who}</div>`:''}</div>${t.due?`<span class="task-due ${od?'overdue':''}">${od?'⚠ ':''}${fmtDue(t.due)}</span>`:''}<button class="file-delete" style="margin-left:8px;flex-shrink:0" onclick="delTask('${id}',${i})">✕</button></div>`;
+    }).join('');
+  const donePct=taskTotal?Math.round(taskDone/taskTotal*100):0;
+  const showHint=taskTotal>=3&&Math.abs(donePct-(p.progress||0))>=15;
+  const hintHTML=showHint?`<div class="hint-bar"><span>Tasks are <strong>${donePct}%</strong> done, project shows <strong>${p.progress}%</strong></span><button onclick="setProgressFromTasks('${id}',${donePct})">Set to ${donePct}%</button></div>`:'';
+  return `
+<div class="panel-section">
+  <div class="panel-section-title" style="display:flex;align-items:center;justify-content:space-between" id="tasks-header-${sid}">
+    ✅ Tasks
+    ${taskTotal?`<span style="font-size:12px;font-weight:600;color:var(--green)">${taskDone}/${taskTotal} done</span>`:''}
+  </div>
+  <div class="task-list" id="tasks-list-${sid}">${tasksHTML}</div>
+  ${hintHTML}
+  <div class="add-log-form" style="margin-top:12px">
+    <div class="add-log-title">Add Task</div>
+    <div class="fin-input-group" style="margin-bottom:12px"><div class="fin-input-label">Task</div><input class="fin-input" id="tt${sid}" placeholder="e.g. Fix roof flashing" onkeydown="if(event.key==='Enter')addTask('${id}')"/></div>
+    <div class="log-grid" style="margin-bottom:12px">
+      <div class="fin-input-group"><div class="fin-input-label">Assigned To</div><input class="fin-input" id="tw${sid}" placeholder="e.g. John / Sparks"/></div>
+      <div class="fin-input-group"><div class="fin-input-label">Due Date</div><input class="fin-input" id="td${sid}" type="date"/></div>
+    </div>
+    <div class="sticky-save"><button class="add-log-btn" onclick="addTask('${id}')">+ Add Task</button></div>
+  </div>
+</div>`;
+}
+
+// ── Targeted single-tab updates — no flicker, no lost focus ──
+function updateTab(id,tab){
+  const p=projects.find(p=>p.id===id);if(!p)return;
+  const el=document.getElementById('tab-'+tab);
+  if(!el)return;
+  if(tab==='site')el.innerHTML=buildSiteTabHTML(p,id);
+  else if(tab==='photos')el.innerHTML=buildPhotosTabHTML(p,id);
+  else if(tab==='costs')el.innerHTML=buildCostsTabHTML(p,id);
+  else if(tab==='hours')el.innerHTML=buildHoursTabHTML(p,id);
+  else if(tab==='materials')el.innerHTML=buildMaterialsTabHTML(p,id);
+  else if(tab==='tasks')el.innerHTML=buildTasksTabHTML(p,id);
+  else if(tab==='drawing')renderDrawingTab(id);
+  setTimeout(restoreFormInputs,50);
+}
+
+// ── Update the top-of-screen summary numbers only — no card re-render ──
+function updateSummary(){
+  document.getElementById('count-active').textContent=projects.filter(p=>p.status==='Active').length;
+  document.getElementById('count-urgent').textContent=projects.filter(p=>p.status==='Urgent').length;
+  document.getElementById('count-done').textContent=projects.filter(p=>p.status==='Complete').length;
+  const won=projects.filter(p=>p.finance&&p.finance.outcome==='won');
+  document.getElementById('fin-quoted').textContent=fmt(projects.reduce((s,p)=>s+(p.finance?.quoted||0),0));
+  document.getElementById('fin-won').textContent=fmt(won.reduce((s,p)=>s+(p.finance?.quoted||0),0));
+  document.getElementById('fin-costs').textContent=fmt(projects.reduce((s,p)=>s+tCosts(p),0));
+  const inv=won.reduce((s,p)=>s+(p.finance?.invoiced||0),0),paid=won.reduce((s,p)=>s+(p.finance?.paid||0),0);
+  document.getElementById('fin-outstanding').textContent=fmt(inv-paid);
+}
+
+// ── Lazy tab engine ──
+// Tabs build on first visit and rebuild only when their data changed.
+let builtTabs={};
+function buildTab(id,tab){updateTab(id,tab);builtTabs[tab]=true;}
+function invalidateTabs(id,tabs){
+  builtTabs.site=false; // "At a Glance" depends on everything
+  tabs.forEach(t=>builtTabs[t]=false);
+  if(!builtTabs[currentTab])buildTab(id,currentTab);
+}
+function renderAllTabs(id){
+  // Legacy name, new behaviour: invalidate everything, build only the visible tab
+  builtTabs={};
+  buildTab(id,currentTab||'costs');
+}
+
+// ── DRAWING / PDF TAB ──
+function pinMarkersHTML(p,id){
+  return(p.pins||[]).map((pin,i)=>{
+    const cl=pin.status||'note';
+    return`<div class="pin ${cl}" data-status="${cl}" style="left:${pin.x}%;top:${pin.y}%" onclick="viewPin(event,'${id}',${i})">${i+1}</div>`;
+  }).join('');
+}
+function pinFilterChipsHTML(p,id){
+  const pins=p.pins||[];
+  if(!pins.length)return'';
+  const cnt=s=>pins.filter(pn=>(pn.status||'note')===s).length;
+  return`<button class="stage-filter-btn active" onclick="filterPins('${id}','all',this)">All ${pins.length}</button>
+      <button class="stage-filter-btn" onclick="filterPins('${id}','open-issue',this)">🔴 Open ${cnt('open-issue')}</button>
+      <button class="stage-filter-btn" onclick="filterPins('${id}','in-progress',this)">🟡 Progress ${cnt('in-progress')}</button>
+      <button class="stage-filter-btn" onclick="filterPins('${id}','complete',this)">🟢 Done ${cnt('complete')}</button>
+      <button class="stage-filter-btn" onclick="filterPins('${id}','note',this)">🔵 Notes ${cnt('note')}</button>`;
+}
+function pinLogHTML(p,id){
+  const pins=p.pins||[];
+  if(!pins.length)return'';
+  return`<div class="panel-section-title" style="margin-top:12px;padding:0 4px">Pin Log (${pins.length})</div>`+pins.map((pin,i)=>{
+    const emoji=pin.status==='open-issue'?'🔴':pin.status==='in-progress'?'🟡':pin.status==='complete'?'🟢':'🔵';
+    return`<div class="pin-log-item" data-status="${pin.status||'note'}"><div class="pin-log-info"><div class="pin-log-title">${emoji} Pin ${i+1} — ${pin.note||'No note'}</div><div class="pin-log-sub">${fmtDate(pin.ts)}</div></div>${pin.photoUrl?`<img class="pin-log-img" src="${pin.photoUrl}" onclick="openLightbox('${pin.photoUrl}','Pin ${i+1}',0)">`:''}<button class="copy-btn" style="flex-shrink:0" title="Add as task" onclick="addPinAsTask('${id}',${i})">➕✅</button><button class="file-delete" onclick="deletePin('${id}',${i})">✕</button></div>`;
+  }).join('');
+}
+// Update pins on the plan WITHOUT re-rendering the PDF canvas (expensive)
+function refreshPins(id){
+  const p=projects.find(p=>p.id===id);if(!p)return;
+  const markers=document.getElementById('pin-markers-'+id);
+  if(!markers){builtTabs.drawing=false;if(currentTab==='drawing')buildTab(id,'drawing');return;}
+  markers.innerHTML=pinMarkersHTML(p,id);
+  const filter=document.getElementById('pin-filter-'+id);
+  if(filter)filter.innerHTML=pinFilterChipsHTML(p,id);
+  const log=document.getElementById('pin-log-'+id);
+  if(log)log.innerHTML=pinLogHTML(p,id);
+}
+function renderDrawingTab(id){
+  const p=projects.find(p=>p.id===id);if(!p)return;
+  currentDrawingProjectId=id;
+  const pins=p.pins||[];
+  const hasPDF=p.drawingType==='pdf';
+  let content='';
+  if(p.drawing){
+    const pinMarkers=pinMarkersHTML(p,id);
+    const pinFilterHTML=`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px" id="pin-filter-${id}">${pinFilterChipsHTML(p,id)}</div>`;
+    if(hasPDF){
+      content=pinFilterHTML;
+      content+=`<div class="pdf-page-controls"><button class="pdf-page-btn" id="pdf-prev-${id}" onclick="changePdfPage('${id}',-1)">‹</button><span class="pdf-page-info" id="pdf-page-info-${id}">Page 1</span><button class="pdf-page-btn" id="pdf-next-${id}" onclick="changePdfPage('${id}',1)">›</button></div>`;
+      content+=`<div class="drawing-hint">Tap anywhere on the drawing to drop a pin 📍</div>`;
+      content+=`<div class="drawing-wrap" id="drawing-wrap-${id}" onclick="handleDrawingTap(event,'${id}')"><canvas id="pdf-canvas-${id}"></canvas><div id="pin-markers-${id}">${pinMarkers}</div></div>`;
+    } else {
+      content=pinFilterHTML;
+      content+=`<div class="drawing-hint">Tap anywhere on the drawing to drop a pin 📍</div>`;
+      content+=`<div class="drawing-wrap" id="drawing-wrap-${id}" onclick="handleDrawingTap(event,'${id}')"><img src="${p.drawing}" id="drawing-img-${id}"><div id="pin-markers-${id}">${pinMarkers}</div></div>`;
+    }
+    content+=`<div id="pin-log-${id}">${pinLogHTML(p,id)}</div>`;
+  } else {
+    content=`<div class="empty-note" style="padding:32px 20px">📐 No floor plan uploaded yet<br><span style="font-size:13px">Upload an image or PDF of your drawing</span></div>`;
+  }
+  document.getElementById('tab-drawing').innerHTML=`<div class="panel-section"><div class="panel-section-title">📐 Floor Plan / Drawing</div><button class="drawing-upload-btn" onclick="triggerDrawingUpload('${id}')">📤 ${p.drawing?'Replace Drawing':'Upload Drawing (Image or PDF)'}</button>${content}</div>`;
+  if(hasPDF&&p.drawing){setTimeout(()=>loadPdfFromUrl(p.drawing,id),100);}
+}
+
+async function loadPdfFromUrl(url,id){
+  try{
+    const loadingTask=pdfjsLib.getDocument(url);
+    pdfDoc=await loadingTask.promise;
+    pdfTotalPages=pdfDoc.numPages;
+    pdfCurrentPage=1;
+    await renderPdfPage(id);
+  }catch(e){console.error('PDF load error',e);showToast('Could not render PDF — check link');}
+}
+
+async function renderPdfPage(id){
+  if(!pdfDoc)return;
+  const page=await pdfDoc.getPage(pdfCurrentPage);
+  const canvas=document.getElementById('pdf-canvas-'+id);
+  if(!canvas)return;
+  const wrap=document.getElementById('drawing-wrap-'+id);
+  if(!wrap)return;
+  let width=wrap.offsetWidth;
+  if(!width){await new Promise(r=>setTimeout(r,250));width=wrap.offsetWidth||340;}
+  const scale=width/page.getViewport({scale:1}).width;
+  const vp=page.getViewport({scale});
+  canvas.width=vp.width;canvas.height=vp.height;
+  const ctx=canvas.getContext('2d');
+  await page.render({canvasContext:ctx,viewport:vp}).promise;
+  const info=document.getElementById('pdf-page-info-'+id);
+  if(info)info.textContent=`Page ${pdfCurrentPage} of ${pdfTotalPages}`;
+  const prev=document.getElementById('pdf-prev-'+id);
+  const next=document.getElementById('pdf-next-'+id);
+  if(prev)prev.disabled=pdfCurrentPage<=1;
+  if(next)next.disabled=pdfCurrentPage>=pdfTotalPages;
+}
+
+async function changePdfPage(id,delta){
+  pdfCurrentPage=Math.max(1,Math.min(pdfTotalPages,pdfCurrentPage+delta));
+  await renderPdfPage(id);
+}
+
+function triggerDrawingUpload(id){
+  const old=document.getElementById('drawing-upload-input');
+  const inp=old.cloneNode();
+  old.parentNode.replaceChild(inp,old);
+  inp.addEventListener('change',function(){
+    if(this.files&&this.files[0])handleDrawingUpload(this,id);
+  });
+  inp.click();
+}
+
+async function handleDrawingUpload(input,id){
+  const file=input.files[0];if(!file)return;
+  const isPDF=file.type==='application/pdf'||file.name.toLowerCase().endsWith('.pdf');
+  showToast('Uploading '+(isPDF?'PDF':'drawing')+'...');
+  const url=await uploadFile(file,'drawings');
+  if(!url){showToast('Upload failed');return;}
+  const p=projects.find(p=>p.id===id);if(!p){deleteUploadedFile(url);return;}
+  const oldDrawing=p.drawing;
+  p.drawing=url;p.pins=p.pins||[];p.drawingType=isPDF?'pdf':'image';
+  const ok=await saveProject(p);
+  if(!ok){
+    p.drawing=oldDrawing;
+    deleteUploadedFile(url);
+    showToast('Drawing upload failed — not saved');
+    return;
+  }
+  buildTab(id,'drawing');
+  switchTab('drawing');
+  showToast((isPDF?'PDF':'Drawing')+' uploaded ✓');
+  input.value='';
+  setTimeout(()=>{
+    const panel=document.getElementById('detail-panel');
+    if(panel)panel.scrollTop=0;
+  },150);
+}
+
+function handleDrawingTap(e,id){
+  if(e.target.classList.contains('pin'))return;
+  const wrap=e.currentTarget;
+  const rect=wrap.getBoundingClientRect();
+  const x=((e.clientX-rect.left)/rect.width)*100;
+  const y=((e.clientY-rect.top)/rect.height)*100;
+  pendingPinX=x;pendingPinY=y;pendingPinProjectId=id;
+  pinPhotoFile=null;
+  document.getElementById('pin-note').value='';
+  document.getElementById('pin-status').value='open-issue';
+  document.getElementById('pin-photo-preview').style.display='none';
+  document.getElementById('pin-modal').classList.add('open');
+}
+function viewPin(e,id,idx){
+  e.stopPropagation();
+  const p=projects.find(p=>p.id===id);if(!p)return;
+  const pin=p.pins[idx];if(!pin)return;
+  if(pin.photoUrl){openLightbox(pin.photoUrl,`Pin ${idx+1}: ${pin.note||''}`,pin.ts);}
+  else{showToast(`Pin ${idx+1}: ${pin.note||'No note'}`);}
+}
+function handlePinPhotoSelect(input){
+  const file=input.files[0];if(!file)return;
+  pinPhotoFile=file;
+  const reader=new FileReader();
+  reader.onload=e=>{document.getElementById('pin-preview-img').src=e.target.result;document.getElementById('pin-photo-preview').style.display='block';};
+  reader.readAsDataURL(file);
+}
+async function savePinFromModal(){
+  const note=document.getElementById('pin-note').value.trim();
+  const status=document.getElementById('pin-status').value;
+  const id=pendingPinProjectId;
+  const p=projects.find(p=>p.id===id);if(!p)return;
+  document.getElementById('pin-modal').classList.remove('open');
+  let photoUrl=null;
+  if(pinPhotoFile){showToast('Uploading pin photo...');photoUrl=await uploadFile(pinPhotoFile,'pins');}
+  if(!p.pins)p.pins=[];
+  p.pins.push({x:pendingPinX,y:pendingPinY,note,status,photoUrl,ts:Date.now()});
+  const ok=await saveProject(p);
+  if(!ok){
+    p.pins.pop();
+    if(photoUrl)deleteUploadedFile(photoUrl);
+    showToast('Pin failed to save');
+    return;
+  }
+  refreshPins(id);invalidateTabs(id,[]);
+  showToast('Pin dropped ✓');
+}
+async function addPinAsTask(id,idx){
+  const p=projects.find(p=>p.id===id);if(!p)return;
+  const pin=p.pins[idx];if(!pin)return;
+  const text=`Pin ${idx+1}: ${pin.note||'site issue'}`;
+  if(!p.tasks)p.tasks=[];
+  if(p.tasks.some(t=>t.text===text&&!t.done)){showToast('Already on the task list');return;}
+  p.tasks.push({text,who:'',due:'',done:false});
+  const ok=await saveProject(p);
+  if(!ok){p.tasks.pop();return;}
+  render();invalidateTabs(id,['tasks']);refreshPins(id);
+  showToast('Added to tasks ✓');
+}
+function filterPins(id,status,btn){
+  const wrap=document.getElementById('pin-filter-'+id);
+  if(wrap)wrap.querySelectorAll('.stage-filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll(`#tab-drawing .pin`).forEach(el=>{
+    el.classList.toggle('hidden-by-filter',status!=='all'&&el.dataset.status!==status);
+  });
+  document.querySelectorAll(`#tab-drawing .pin-log-item`).forEach(el=>{
+    el.classList.toggle('hidden-by-filter',status!=='all'&&el.dataset.status!==status);
+  });
+}
+async function deletePin(id,idx){
+  if(!confirm('Remove this pin?'))return;
+  const p=projects.find(p=>p.id===id);if(!p)return;
+  const removedUrl=p.pins[idx]?.photoUrl;
+  p.pins.splice(idx,1);
+  const ok=await saveProject(p);
+  if(ok&&removedUrl)deleteUploadedFile(removedUrl);
+  refreshPins(id);invalidateTabs(id,[]);showToast('Pin removed');
+}
+function closePinModal(e){if(e.target===document.getElementById('pin-modal'))document.getElementById('pin-modal').classList.remove('open');}
+
+// PHOTOS
+function triggerPhotoCamera(id){
+  const old=document.getElementById('photo-capture-cam');
+  const inp=old.cloneNode();
+  old.parentNode.replaceChild(inp,old);
+  let handled=false;
+  inp.addEventListener('change',function(){
+    handled=true;
+    if(this.files&&this.files[0])handlePhotoCapture(this,id);
+  });
+  function onVisible(){
+    if(document.visibilityState==='visible'){
+      document.removeEventListener('visibilitychange',onVisible);
+      setTimeout(()=>{
+        if(!handled&&inp.files&&inp.files[0]){
+          handled=true;
+          handlePhotoCapture(inp,id);
+        }
+      },300);
+    }
+  }
+  document.addEventListener('visibilitychange',onVisible);
+  inp.click();
+}
+function triggerPhotoGallery(id){
+  const old=document.getElementById('photo-capture-gal');
+  const inp=old.cloneNode();
+  old.parentNode.replaceChild(inp,old);
+  inp.addEventListener('change',function(){
+    if(this.files&&this.files[0])handlePhotoCapture(this,id);
+  });
+  inp.click();
+}
+
+function getGPS(){
+  return new Promise(res=>{
+    if(!navigator.geolocation){res(null);return;}
+    navigator.geolocation.getCurrentPosition(
+      pos=>res({lat:pos.coords.latitude.toFixed(6),lng:pos.coords.longitude.toFixed(6),acc:Math.round(pos.coords.accuracy)}),
+      ()=>res(null),
+      {timeout:5000,maximumAge:30000}
+    );
+  });
+}
+
+async function handlePhotoCapture(input,id){
+  const file=input.files[0];if(!file)return;
+  const p=projects.find(p=>p.id===id);if(!p)return;
+  const sid=id.replace(/-/g,'');
+  const uploading=document.getElementById('photo-uploading-'+sid);
+  if(uploading){
+    uploading.style.display='block';
+    uploading.querySelector('.uploading-indicator').textContent='⏳ Compressing & uploading...';
+  }
+  // Kick off GPS lookup in parallel with upload (saves ~3-5s)
+  const gpsPromise=getGPS();
+  const url=await uploadFile(file,'photos');
+  if(!url){if(uploading)uploading.style.display='none';showToast('Upload failed — check connection');return;}
+  const gps=await gpsPromise;
+  if(!p.photos)p.photos=[];
+  const newPhoto={
+    url,note:'',stage:'',ts:Date.now(),comments:[],
+    lat:gps?gps.lat:null,lng:gps?gps.lng:null,gpsAcc:gps?gps.acc:null
+  };
+  p.photos.unshift(newPhoto);
+  const ok=await saveProject(p);
+  if(uploading)uploading.style.display='none';
+  if(!ok){
+    p.photos.shift();
+    // PATCH 3: Clean up orphan upload from storage
+    deleteUploadedFile(url);
+    showToast('Photo upload failed — not saved');
+    return;
+  }
+  input.value='';
+  render();
+  const photos=p.photos;
+  const stageColors={Before:'#3b82f6',During:'#f59e0b',After:'#22c55e',Defect:'#ef4444',Completion:'#8b5cf6'};
+  const grid=document.getElementById('photo-grid-'+sid);
+  if(grid){
+    grid.innerHTML=photos.map((ph,i)=>{
+      const sc=stageColors[ph.stage]||'#6b7a99';
+      const stageBadge=ph.stage?`<div style="position:absolute;top:5px;left:5px;background:${sc};color:#fff;font-size:9px;font-weight:700;padding:2px 7px;border-radius:4px">${ph.stage}</div>`:'';
+      return`<div class="photo-thumb" onclick="openPhotoDetail('${id}',${i})"><img src="${ph.url}" loading="lazy">${stageBadge}<div class="photo-thumb-note">${ph.note||fmtDate(ph.ts)}</div><button class="photo-thumb-del" onclick="delPhoto(event,'${id}',${i})">✕</button></div>`;
+    }).join('');
+  }
+  const title=document.querySelector(`#tab-photos .panel-section-title span`);
+  if(title)title.textContent=`${photos.length} photo${photos.length!==1?'s':''}`;
+  showToast('Photo saved ✓');
+  setTimeout(()=>openPhotoDetail(id,0),300);
+}
+
+async function delPhoto(e,id,idx){
+  e.stopPropagation();
+  if(!confirm('Delete this photo? This cannot be undone.'))return;
+  const p=projects.find(p=>p.id===id);if(!p)return;
+  const removedUrl=p.photos[idx]?.url;
+  p.photos.splice(idx,1);
+  const ok=await saveProject(p);
+  if(ok&&removedUrl)deleteUploadedFile(removedUrl);
+  render();invalidateTabs(id,['photos']);
+}
+
+function filterPhotos(id,stage,btn){
+  const sid=id.replace(/-/g,'');
+  document.querySelectorAll(`#stage-filter-${sid} .stage-filter-btn`).forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const p=projects.find(p=>p.id===id);if(!p)return;
+  const photos=p.photos||[];
+  const filtered=stage==='all'?photos:photos.filter(ph=>ph.stage===stage);
+  const grid=document.getElementById('photo-grid-'+sid);
+  if(!grid)return;
+  const stageColors={Before:'#3b82f6',During:'#f59e0b',After:'#22c55e',Defect:'#ef4444',Completion:'#8b5cf6'};
+  if(!filtered.length){grid.innerHTML=`<div class="empty-note">No ${stage} photos yet</div>`;return;}
+  grid.innerHTML=filtered.map((ph)=>{
+    const realIdx=photos.indexOf(ph);
+    const sc=stageColors[ph.stage]||'#6b7a99';
+    const stageBadge=ph.stage?`<div style="position:absolute;top:5px;left:5px;background:${sc};color:#fff;font-size:9px;font-weight:700;padding:2px 7px;border-radius:4px;letter-spacing:0.5px">${ph.stage}</div>`:'';
+    const gps=ph.lat?`<div style="position:absolute;bottom:22px;right:5px;background:rgba(0,0,0,0.6);color:#fff;font-size:7px;padding:1px 4px;border-radius:3px">📍GPS</div>`:'';
+    return`<div class="photo-thumb" onclick="openPhotoDetail('${id}',${realIdx})"><img src="${ph.url}" loading="lazy">${stageBadge}${gps}<div class="photo-thumb-note">${ph.note||fmtDate(ph.ts)}</div><button class="photo-thumb-del" onclick="delPhoto(event,'${id}',${realIdx})">✕</button></div>`;
+  }).join('');
+}
+
+let pdProjectId=null,pdPhotoIdx=null;
+function openPhotoDetail(id,idx){
+  const p=projects.find(p=>p.id===id);if(!p)return;
+  const ph=p.photos[idx];if(!ph)return;
+  pdProjectId=id;pdPhotoIdx=idx;
+  document.getElementById('pd-img').src=ph.url;
+  document.getElementById('pd-title').textContent=ph.note||'New Photo';
+  document.getElementById('pd-note').textContent='';
+  const stageColors={Before:'#3b82f6',During:'#f59e0b',After:'#22c55e',Defect:'#ef4444',Completion:'#8b5cf6'};
+  const sc=stageColors[ph.stage]||null;
+  const stageBadge=ph.stage?`<span class="photo-meta-chip" style="background:${sc}22;color:${sc};border-color:${sc}44">${ph.stage}</span>`:'';
+  const gpsBadge=ph.lat?`<span class="photo-meta-chip" title="${ph.lat},${ph.lng}">📍 ${ph.lat}, ${ph.lng}</span>`:'<span class="photo-meta-chip" style="opacity:0.5">📍 No GPS</span>';
+  document.getElementById('pd-meta').innerHTML=`${stageBadge}<span class="photo-meta-chip">📅 ${fmtDate(ph.ts)}</span>${gpsBadge}`;
+  const stages=['Before','During','After','Defect','Completion'];
+  document.getElementById('pd-edit').innerHTML=`
+    <div class="fin-input-label" style="margin-bottom:6px">Stage — tap to set</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px" id="pd-stage-chips">
+      ${stages.map(s=>`<button class="stage-filter-btn ${ph.stage===s?'active':''}" onclick="quickSetStage('${s}',this)">${s}</button>`).join('')}
+    </div>
+    <div class="fin-input-group" style="margin-bottom:12px"><div class="fin-input-label">Caption</div><input class="fin-input" id="pd-caption" value="${(ph.note||'').replace(/"/g,'&quot;')}" placeholder="What's in this photo?"/></div>
+    <input type="hidden" id="pd-stage" value="${ph.stage||''}"/>
+    <button class="add-log-btn" style="margin-bottom:12px" onclick="savePhotoMeta()">Save Caption</button>`;
+  renderPhotoComments(ph);
+  document.getElementById('photo-detail-overlay').classList.add('open');
+}
+
+async function quickSetStage(stage,btn){
+  const p=projects.find(p=>p.id===pdProjectId);if(!p)return;
+  const ph=p.photos[pdPhotoIdx];if(!ph)return;
+  const newStage=ph.stage===stage?'':stage; // tap again to clear
+  ph.stage=newStage;
+  document.getElementById('pd-stage').value=newStage;
+  document.querySelectorAll('#pd-stage-chips .stage-filter-btn').forEach(b=>b.classList.toggle('active',b.textContent===newStage));
+  await saveProject(p);
+  const stageColors={Before:'#3b82f6',During:'#f59e0b',After:'#22c55e',Defect:'#ef4444',Completion:'#8b5cf6'};
+  const sc=stageColors[newStage]||null;
+  const stageBadge=newStage?`<span class="photo-meta-chip" style="background:${sc}22;color:${sc};border-color:${sc}44">${newStage}</span>`:'';
+  const gpsBadge=ph.lat?`<span class="photo-meta-chip" title="${ph.lat},${ph.lng}">📍 ${ph.lat}, ${ph.lng}</span>`:'<span class="photo-meta-chip" style="opacity:0.5">📍 No GPS</span>';
+  document.getElementById('pd-meta').innerHTML=`${stageBadge}<span class="photo-meta-chip">📅 ${fmtDate(ph.ts)}</span>${gpsBadge}`;
+  render();invalidateTabs(pdProjectId,['photos']);
+  showToast(newStage?newStage+' ✓':'Stage cleared');
+}
+
+async function savePhotoMeta(){
+  const p=projects.find(p=>p.id===pdProjectId);if(!p)return;
+  const note=document.getElementById('pd-caption').value.trim();
+  const stage=document.getElementById('pd-stage').value;
+  p.photos[pdPhotoIdx].note=note;
+  p.photos[pdPhotoIdx].stage=stage;
+  await saveProject(p);
+  document.getElementById('pd-title').textContent=note||'Site Photo';
+  const stageColors={Before:'#3b82f6',During:'#f59e0b',After:'#22c55e',Defect:'#ef4444',Completion:'#8b5cf6'};
+  const sc=stageColors[stage]||null;
+  const ph=p.photos[pdPhotoIdx];
+  const stageBadge=stage?`<span class="photo-meta-chip" style="background:${sc}22;color:${sc};border-color:${sc}44">${stage}</span>`:'';
+  const gpsBadge=ph.lat?`<span class="photo-meta-chip" title="${ph.lat},${ph.lng}">📍 ${ph.lat}, ${ph.lng}</span>`:'<span class="photo-meta-chip" style="opacity:0.5">📍 No GPS</span>';
+  document.getElementById('pd-meta').innerHTML=`${stageBadge}<span class="photo-meta-chip">📅 ${fmtDate(ph.ts)}</span>${gpsBadge}`;
+  render();invalidateTabs(pdProjectId,['photos']);
+  showToast('Saved ✓');
+}
+
+function closePhotoDetail(){document.getElementById('photo-detail-overlay').classList.remove('open');pdProjectId=null;pdPhotoIdx=null;}
+function renderPhotoComments(ph){
+  const comments=ph.comments||[];
+  const el=document.getElementById('pd-comments');
+  el.innerHTML=comments.length===0?'<div style="font-size:13px;color:var(--muted);padding:4px 0">No notes yet — add one below</div>':comments.map((c,i)=>`<div class="photo-comment"><div class="photo-comment-text">${c.text}<div style="font-size:11px;color:var(--muted);margin-top:4px">${fmtDate(c.ts)}</div></div><button class="photo-comment-del" onclick="delPhotoComment(${i})">✕</button></div>`).join('');
+}
+async function addPhotoComment(){
+  const input=document.getElementById('pd-comment-input');
+  const text=input.value.trim();if(!text)return;
+  const p=projects.find(p=>p.id===pdProjectId);if(!p)return;
+  if(!p.photos[pdPhotoIdx].comments)p.photos[pdPhotoIdx].comments=[];
+  p.photos[pdPhotoIdx].comments.push({text,ts:Date.now()});
+  await saveProject(p);
+  input.value='';
+  const ph=p.photos[pdPhotoIdx];
+  renderPhotoComments(ph);
+  showToast('Note added ✓');
+}
+async function delPhotoComment(ci){
+  const p=projects.find(p=>p.id===pdProjectId);if(!p)return;
+  p.photos[pdPhotoIdx].comments.splice(ci,1);
+  await saveProject(p);renderPhotoComments(p.photos[pdPhotoIdx]);
+}
+function openLightbox(url,note,ts){
+  document.getElementById('lightbox-img').src=url;
+  document.getElementById('lightbox-note').textContent=note||'';
+  document.getElementById('lightbox-date').textContent=ts?fmtDate(ts):'';
+  document.getElementById('lightbox').classList.add('open');
+}
+function closeLightbox(){document.getElementById('lightbox').classList.remove('open');}
+
+async function generatePhotoReport(id){
+  const p=projects.find(p=>p.id===id);if(!p)return;
+  const photos=p.photos||[];
+  if(!photos.length){showToast('No photos to export');return;}
+  showToast('Loading images...');
+  async function toBase64(url){
+    try{const r=await fetch(url);const b=await r.blob();return new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.readAsDataURL(b);});}catch{return null;}
+  }
+  const photoData=await Promise.all(photos.slice(0,50).map(async ph=>({...ph,b64:await toBase64(ph.url)})));
+  const stageColors={Before:'#3b82f6',During:'#f59e0b',After:'#22c55e',Defect:'#ef4444',Completion:'#8b5cf6'};
+  const rows=photoData.map((ph)=>{
+    const sc=stageColors[ph.stage]||'#888';
+    const stageTag=ph.stage?`<span style="background:${sc};color:#fff;padding:2px 10px;border-radius:4px;font-size:11px;font-weight:700;display:inline-block;margin-bottom:6px">${ph.stage}</span>`:'';
+    const gpsTag=ph.lat?`<div style="font-size:10px;color:#888;margin-bottom:4px">📍 ${ph.lat}, ${ph.lng}${ph.gpsAcc?` (±${ph.gpsAcc}m)`:''}</div>`:'';
+    const comments=(ph.comments||[]).map(c=>`<div style="margin-top:4px;font-size:11px;color:#555;padding:4px 10px;background:#f5f5f5;border-left:3px solid #ddd;border-radius:0 4px 4px 0">💬 ${c.text}</div>`).join('');
+    return`<tr><td style="padding:12px;border:1px solid #e0e0e0;width:44%;vertical-align:top">
+        ${ph.b64?`<img src="${ph.b64}" style="width:100%;border-radius:6px;display:block">`:`<div style="background:#eee;height:120px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#999;font-size:13px">Image unavailable</div>`}
+      </td>
+      <td style="padding:12px;border:1px solid #e0e0e0;vertical-align:top">
+        <div style="font-size:14px;font-weight:700;color:#1a1a1a;margin-bottom:8px">${ph.note||'<span style="color:#aaa;font-style:italic">No caption</span>'}</div>
+        ${stageTag}<br>${gpsTag}
+        <div style="font-size:11px;color:#888;margin-bottom:8px">📅 ${fmtDate(ph.ts)}</div>
+        ${comments}
+      </td></tr>`;
+  }).join('');
+
+  const html=`<!DOCTYPE html><html>
+<head><meta charset="UTF-8"><title>SiteDesk Report — ${p.name}</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:Arial,Helvetica,sans-serif;color:#1a1a1a;background:#fff}
+  @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}@page{margin:15mm}}
+</style></head>
+<body>
+<div style="background:#0d1016;color:#fff;padding:28px 36px;display:flex;align-items:center;justify-content:space-between">
+  <div>
+    <div style="font-size:32px;font-weight:900;letter-spacing:3px;line-height:1">SITE<span style="color:#f59e0b">DESK</span></div>
+    <div style="font-size:11px;color:rgba(255,255,255,0.4);margin-top:4px;letter-spacing:1px">SITE PHOTO REPORT</div>
+  </div>
+  <div style="text-align:right">
+    <div style="font-size:18px;font-weight:700;color:#fff">${p.name}</div>
+    <div style="font-size:12px;color:rgba(255,255,255,0.5);margin-top:4px">${p.client} · ${p.address}</div>
+    <div style="font-size:11px;color:rgba(255,255,255,0.35);margin-top:3px">${new Date().toLocaleDateString('en-IE',{day:'numeric',month:'long',year:'numeric'})}</div>
+  </div>
+</div>
+<div style="background:#f9f9f9;border-bottom:3px solid #f59e0b;padding:16px 36px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px">
+  <div style="text-align:center"><div style="font-size:22px;font-weight:900;color:#0d1016">${photos.length}</div><div style="font-size:10px;color:#888;text-transform:uppercase;letter-spacing:0.5px;margin-top:2px">Total Photos</div></div>
+  <div style="text-align:center"><div style="font-size:22px;font-weight:900;color:#0d1016">${p.progress}%</div><div style="font-size:10px;color:#888;text-transform:uppercase;letter-spacing:0.5px;margin-top:2px">Complete</div></div>
+  <div style="text-align:center"><div style="font-size:22px;font-weight:900;color:#0d1016">${p.status}</div><div style="font-size:10px;color:#888;text-transform:uppercase;letter-spacing:0.5px;margin-top:2px">Status</div></div>
+  <div style="text-align:center"><div style="font-size:22px;font-weight:900;color:#0d1016">${photos.filter(ph=>ph.lat).length}</div><div style="font-size:10px;color:#888;text-transform:uppercase;letter-spacing:0.5px;margin-top:2px">GPS Tagged</div></div>
+</div>
+<div style="padding:20px 36px">
+  <table style="width:100%;border-collapse:collapse">${rows}</table>
+</div>
+<div style="background:#f5f5f5;border-top:1px solid #e0e0e0;padding:14px 36px;display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#888">
+  <div style="font-size:14px;font-weight:900;letter-spacing:2px;color:#0d1016">SITE<span style="color:#f59e0b">DESK</span> <span style="font-size:10px;font-weight:400;letter-spacing:0;color:#aaa">· sitedesk.ie</span></div>
+  <div>Generated ${new Date().toLocaleDateString('en-IE')} · ${photoData.length} photos shown</div>
+</div>
+</body></html>`;
+
+  const blob=new Blob([html],{type:'text/html'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download=`SiteDesk-${p.name.replace(/\s+/g,'-')}-${new Date().toISOString().slice(0,10)}.html`;
+  a.click();URL.revokeObjectURL(url);
+  showToast('Report downloaded ✓');
+}
+
+// MATERIALS
+async function addMat(id){
+  const p=projects.find(p=>p.id===id);if(!p)return;
+  const sid=id.replace(/-/g,'');
+  const btn=document.querySelector(`#tab-materials .add-log-btn`);
+  if(btn&&btn.disabled)return; // already submitting
+  const name=document.getElementById('mn'+sid).value.trim();
+  const sup=document.getElementById('ms'+sid).value.trim();
+  const qty=parseFloat(document.getElementById('mq'+sid).value)||0;
+  const unit=document.getElementById('mu'+sid).value.trim()||'units';
+  const cost=parseFloat(document.getElementById('mc'+sid).value)||0;
+  if(!name||!qty||(seeMoney()&&!cost)){showToast(seeMoney()?'Fill in material, qty and cost':'Fill in material and qty');return;}
+  if(btn){btn.disabled=true;btn.dataset.label=btn.textContent;btn.textContent='Adding…';}
+  if(!p.materials)p.materials=[];
+  p.materials.push({name,supplier:sup||'—',qty,unit,cost});
+  // Clear inputs up front so a stray second tap can't resubmit the same values
+  ['mn'+sid,'ms'+sid,'mq'+sid,'mu'+sid,'mc'+sid].forEach(clearSavedInput);
+  const ok=await saveProject(p);
+  if(!ok){p.materials.pop();if(btn){btn.disabled=false;btn.textContent=btn.dataset.label||'+ Add Material';}return;}
+  render();invalidateTabs(id,['materials','costs']);showToast(name+' added ✓');
+}
+async function delMat(id,i){if(!confirm('Remove this material?'))return;const p=projects.find(p=>p.id===id);if(!p)return;p.materials.splice(i,1);await saveProject(p);render();invalidateTabs(id,['materials','costs']);}
+
+// REORDER
+function moveProject(e,idx,dir){
+  e.stopPropagation();
+  const newIdx=idx+dir;
+  if(newIdx<0||newIdx>=projects.length)return;
+  const temp=projects[idx];projects[idx]=projects[newIdx];projects[newIdx]=temp;
+  render();showToast('Order updated');
+}
+
+// EDIT PROJECT
+let editingProjectId=null;
+function openEditModal(id){
+  const p=projects.find(p=>p.id===id);if(!p)return;
+  editingProjectId=id;
+  document.getElementById('ef-name').value=p.name||'';
+  document.getElementById('ef-address').value=p.address||'';
+  document.getElementById('ef-gate').value=p.gate||'';
+  document.getElementById('ef-client').value=p.client||'';
+  document.getElementById('ef-phone').value=p.phone||'';
+  document.getElementById('ef-status').value=p.status||'Active';
+  document.getElementById('ef-quoted').value=p.finance?.quoted||'';
+  document.getElementById('ef-progress').value=p.progress||0;
+  document.getElementById('edit-modal').classList.add('open');
+}
+function closeEditModal(){document.getElementById('edit-modal').classList.remove('open');editingProjectId=null;}
+function closeEditModalOutside(e){if(e.target.id==='edit-modal')closeEditModal();}
+async function saveEditProject(){
+  const p=projects.find(p=>p.id===editingProjectId);if(!p)return;
+  p.name=document.getElementById('ef-name').value.trim()||p.name;
+  p.address=document.getElementById('ef-address').value.trim()||p.address;
+  p.gate=document.getElementById('ef-gate').value.trim()||p.gate;
+  p.client=document.getElementById('ef-client').value.trim()||p.client;
+  p.phone=document.getElementById('ef-phone').value.trim();
+  p.status=document.getElementById('ef-status').value;
+  p.progress=parseInt(document.getElementById('ef-progress').value)||0;
+  const newQuote=parseFloat(document.getElementById('ef-quoted').value);
+  if(!isNaN(newQuote)){if(!p.finance)p.finance={};p.finance.quoted=newQuote;}
+  const ok=await saveProject(p);
+  if(!ok)return;
+  closeEditModal();
+  document.getElementById('panel-name').textContent=p.name;
+  document.getElementById('panel-status-line').textContent=`${p.client} · ${p.status}`;
+  document.getElementById('panel-name').textContent=p.name;document.getElementById('panel-status-line').textContent=`${p.client} · ${p.status}`;renderAllTabs(p.id);
+  render();
+  showToast('Saved ✓');
+}
+async function deleteProject(){
+  if(!editingProjectId)return;
+  const confirmed=window.confirm?window.confirm('Delete this project? This cannot be undone.'):true;
+  if(!confirmed)return;
+  const p=projects.find(p=>p.id===editingProjectId);if(!p)return;
+  // Remove from device immediately
+  await localDeleteProject(p.id);
+  // Remove from server (best effort)
+  if(p.dbId&&!String(p.dbId).startsWith('tmp')){
+    try{await sb.from('projects').delete().eq('id',p.dbId);}
+    catch(e){console.warn('Server delete failed:',e.message);}
+  }
+  projects=projects.filter(p=>p.id!==editingProjectId);
+  closeEditModal();closePanel();render();showToast('Project deleted');
+}
+
+// HOURS
+function csvCell(v){v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+function downloadCSV(filename,rows){
+  const csv=rows.map(r=>r.map(csvCell).join(',')).join('\n');
+  downloadFile(filename,'\ufeff'+csv,'text/csv;charset=utf-8');
+}
+function downloadFile(filename,content,mime){
+  const blob=new Blob([content],{type:mime});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download=filename;
+  document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
+}
+function exportBackup(){
+  if(!projects.length){showToast('Nothing to back up yet');return;}
+  const payload={app:'SiteDesk',exported:new Date().toISOString(),projects};
+  downloadFile('sitedesk-backup-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(payload,null,2),'application/json');
+  showToast('Backup downloaded ✓ — keep it somewhere safe');
+}
+async function importBackup(input){
+  const file=input.files[0];input.value='';
+  if(!file)return;
+  let data;
+  try{data=JSON.parse(await file.text());}catch(e){showToast('Not a valid backup file');return;}
+  const incoming=Array.isArray(data)?data:data.projects;
+  if(!Array.isArray(incoming)||!incoming.length){showToast('No projects found in file');return;}
+  const existing=new Set(projects.map(p=>p.id));
+  const fresh=incoming.filter(p=>p&&p.id&&p.name&&!existing.has(p.id));
+  const skipped=incoming.length-fresh.length;
+  if(!fresh.length){showToast('All '+incoming.length+' projects already exist — nothing imported');return;}
+  if(!confirm(`Import ${fresh.length} project${fresh.length>1?'s':''}${skipped?` (${skipped} already exist, skipped)`:''}?`))return;
+  for(const p of fresh){projects.push(p);await saveProject(p);}
+  render();
+  showToast(fresh.length+' imported ✓');
+}
+function safeFileName(s){return(s||'project').replace(/[^a-z0-9]+/gi,'-').toLowerCase();}
+function exportHoursCSV(id){
+  const p=projects.find(p=>p.id===id);if(!p||!p.hours?.length)return;
+  const rows=[['Project','Who','Date','Hours','Rate (EUR/hr)','Cost (EUR)']];
+  p.hours.forEach(h=>rows.push([p.name,h.who,h.date,h.hrs,h.rate,(h.hrs*h.rate).toFixed(2)]));
+  rows.push(['','','TOTAL',p.hours.reduce((s,h)=>s+h.hrs,0),'',tHours(p).toFixed(2)]);
+  downloadCSV(safeFileName(p.name)+'-hours.csv',rows);
+  showToast('Hours CSV downloaded ✓');
+}
+function exportMatsCSV(id){
+  const p=projects.find(p=>p.id===id);if(!p||!p.materials?.length)return;
+  const rows=[['Project','Material','Supplier','Qty','Unit','Cost/Unit (EUR)','Total (EUR)']];
+  p.materials.forEach(m=>rows.push([p.name,m.name,m.supplier||'',m.qty,m.unit||'units',m.cost,(m.qty*m.cost).toFixed(2)]));
+  rows.push(['','','','','','TOTAL',tMats(p).toFixed(2)]);
+  downloadCSV(safeFileName(p.name)+'-materials.csv',rows);
+  showToast('Materials CSV downloaded ✓');
+}
+async function addHour(id){
+  const p=projects.find(p=>p.id===id);if(!p)return;
+  const sid=id.replace(/-/g,'');
+  const who=document.getElementById('hw'+sid).value.trim();
+  let date=document.getElementById('hd'+sid).value.trim();
+  if(/^\d{4}-\d{2}-\d{2}$/.test(date)){const[y,m,d]=date.split('-');date=`${d}/${m}/${y.slice(2)}`;}
+  const hrs=parseFloat(document.getElementById('hh'+sid).value)||0;
+  const rate=parseFloat(document.getElementById('hr'+sid).value)||0;
+  if(!who||!hrs||(companyCtx?.role==='owner'&&!rate)){showToast('Fill in all fields');return;}
+  if(!p.hours)p.hours=[];
+  p.hours.push({who,date:date||'Today',hrs,rate});
+  ['hw'+sid,'hd'+sid,'hh'+sid,'hr'+sid].forEach(clearSavedInput);
+  await saveProject(p);
+  render();invalidateTabs(id,['hours','costs']);showToast(who+' — '+hrs+'hrs logged');
+}
+function repeatLastHour(id){
+  const p=projects.find(p=>p.id===id);if(!p||!p.hours?.length)return;
+  const sid=id.replace(/-/g,'');
+  const last=p.hours[p.hours.length-1];
+  document.getElementById('hw'+sid).value=last.who;
+  document.getElementById('hr'+sid).value=last.rate;
+  document.getElementById('hd'+sid).value=new Date().toISOString().slice(0,10);
+  document.getElementById('hh'+sid).focus();
+  showToast('Pre-filled from last entry');
+}
+async function delHour(id,i){if(!confirm('Remove this hours entry?'))return;const p=projects.find(p=>p.id===id);if(!p)return;p.hours.splice(i,1);await saveProject(p);render();invalidateTabs(id,['hours','costs']);}
+
+// FINANCE
+async function setOutcome(id,outcome){
+  const p=projects.find(p=>p.id===id);if(!p)return;
+  if(!p.finance)p.finance={};
+  p.finance.outcome=outcome;
+  await saveProject(p);
+  render();
+  document.querySelectorAll(`#tab-costs .outcome-btn`).forEach(btn=>{
+    btn.classList.remove('active-won','active-lost','active-pending');
+  });
+  const allBtns=document.querySelectorAll('#tab-costs .outcome-btn');
+  if(allBtns[0])allBtns[0].classList.toggle('active-won',outcome==='won');
+  if(allBtns[1])allBtns[1].classList.toggle('active-lost',outcome==='lost');
+  if(allBtns[2])allBtns[2].classList.toggle('active-pending',outcome==='pending');
+  showToast('Outcome saved ✓');
+}
+async function setProgressFromTasks(id,pct){
+  const p=projects.find(p=>p.id===id);if(!p)return;
+  p.progress=pct;
+  await saveProject(p);render();invalidateTabs(id,['tasks']);
+  showToast('Progress set to '+pct+'% ✓');
+}
+async function saveFinance(id){
+  const p=projects.find(p=>p.id===id);if(!p)return;const sid=id.replace(/-/g,'');if(!p.finance)p.finance={};
+  p.finance.quoted=parseFloat(document.getElementById('fq'+sid).value)||0;
+  p.finance.invoiced=parseFloat(document.getElementById('fi'+sid).value)||0;
+  p.finance.paid=parseFloat(document.getElementById('fp'+sid).value)||0;
+  // Track when money first became outstanding, for the overdue badge
+  if(p.finance.invoiced>(p.finance.paid||0)){if(!p.finance.invoicedAt)p.finance.invoicedAt=Date.now();}
+  else delete p.finance.invoicedAt;
+  await saveProject(p);render();invalidateTabs(id,['costs']);showToast('Saved ✓');
+}
+async function toggleTask(id,i){const p=projects.find(p=>p.id===id);if(!p)return;p.tasks[i].done=!p.tasks[i].done;await saveProject(p);render();invalidateTabs(id,['tasks']);}
+
+// SUBS
+async function addSub(id){
+  const p=projects.find(p=>p.id===id);if(!p)return;
+  const sid=id.replace(/-/g,'');
+  const name=document.getElementById('sn'+sid).value.trim();
+  const trade=document.getElementById('st'+sid).value.trim();
+  const phone=document.getElementById('sp'+sid).value.trim();
+  const color=document.getElementById('sc'+sid).value;
+  if(!name){showToast('Enter a name');return;}
+  if(!p.subs)p.subs=[];
+  p.subs.push({name,trade,phone,color});
+  await saveProject(p);
+  document.getElementById('sn'+sid).value='';
+  document.getElementById('st'+sid).value='';
+  document.getElementById('sp'+sid).value='';
+  render();invalidateTabs(id,['site']);showToast(name+' added ✓');
+}
+async function delSub(id,i){
+  const p=projects.find(p=>p.id===id);if(!p)return;
+  p.subs.splice(i,1);
+  await saveProject(p);render();invalidateTabs(id,['site']);
+}
+
+// TASKS
+async function addTask(id){
+  const p=projects.find(p=>p.id===id);if(!p)return;
+  const sid=id.replace(/-/g,'');
+  const text=document.getElementById('tt'+sid).value.trim();
+  const who=document.getElementById('tw'+sid)?.value.trim()||'';
+  const due=document.getElementById('td'+sid).value.trim();
+  if(!text){showToast('Enter a task description');return;}
+  if(!p.tasks)p.tasks=[];
+  p.tasks.push({text,who,due,done:false});
+  const ok=await saveProject(p);
+  if(!ok){p.tasks.pop();return;}
+  // ── PATCH 3: Clear saved form values after successful save ──
+  ['tt'+sid,'tw'+sid,'td'+sid].forEach(clearSavedInput);
+  render();invalidateTabs(id,['tasks']);showToast('Task added ✓');
+}
+async function delTask(id,i){
+  if(!confirm('Delete this task?'))return;
+  const p=projects.find(p=>p.id===id);if(!p)return;
+  p.tasks.splice(i,1);
+  await saveProject(p);render();invalidateTabs(id,['tasks']);
+}
+
+// FILES
+async function addFile(id){
+  const p=projects.find(p=>p.id===id);if(!p)return;const sid=id.replace(/-/g,'');
+  const name=document.getElementById('fn'+sid)?.value.trim();
+  const url=document.getElementById('fu'+sid)?.value.trim();
+  if(!name||!url){showToast('Enter a name and a link');return;}
+  if(!p.files)p.files=[];
+  p.files.push({name,url,added:Date.now()});
+  await saveProject(p);showToast(name+' added');
+}
+async function delFile(e,id,i){e.preventDefault();e.stopPropagation();const p=projects.find(p=>p.id===id);if(!p)return;if(!p.files)return;p.files.splice(i,1);await saveProject(p);showToast('File removed');}
+
+// ADD PROJECT
+function openModal(){document.getElementById('modal-overlay').classList.add('open');}
+function closeModal(){document.getElementById('modal-overlay').classList.remove('open');}
+function closeModalOutside(e){if(e.target===document.getElementById('modal-overlay'))closeModal();}
+async function addProject(){
+  const name=document.getElementById('f-name').value.trim();
+  const address=document.getElementById('f-address').value.trim();
+  if(!name||!address){showToast('Name and address required');return;}
+  const btn=document.querySelector('#modal-overlay .submit-btn');
+  if(btn){btn.disabled=true;btn.textContent='Adding...';}
+  const np={id:'tmp'+Date.now(),name,client:document.getElementById('f-client').value.trim()||'Unknown',phone:document.getElementById('f-phone').value.trim()||'',address,gate:document.getElementById('f-gate').value.trim()||'No gate',status:document.getElementById('f-status').value,progress:parseInt(document.getElementById('f-progress').value)||0,finance:{quoted:parseFloat(document.getElementById('f-quoted').value)||0,outcome:'pending',invoiced:0,paid:0},files:[],hours:[],materials:[],trades:[],subs:[],tasks:[],photos:[],drawing:null,drawingType:'image',pins:[]};
+  projects.unshift(np);
+  const ok=await saveProject(np);
+  if(btn){btn.disabled=false;btn.textContent='ADD PROJECT';}
+  if(!ok){projects.shift();return;}
+  closeModal();
+  render();
+  showToast(name+' added ✓');
+  ['f-name','f-address','f-gate','f-client','f-phone','f-progress','f-quoted'].forEach(id=>document.getElementById(id).value='');
+}
+
+// UTILS
+function applyTheme(t){
+  document.documentElement.setAttribute('data-theme',t);
+  const btn=document.getElementById('theme-toggle');
+  if(btn)btn.textContent=t==='light'?'🌙':'☀️';
+}
+function toggleTheme(){
+  const next=document.documentElement.getAttribute('data-theme')==='light'?'dark':'light';
+  applyTheme(next);
+  try{localStorage.setItem('sitedesk-theme',next);}catch(e){}
+}
+(function(){
+  let saved='dark';
+  try{saved=localStorage.getItem('sitedesk-theme')||'dark';}catch(e){}
+  applyTheme(saved);
+})();
+function copyText(t){if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>showToast('Copied ✓'));else showToast('Copied!');}
+async function shareProjectSummary(id){
+  const p=projects.find(p=>p.id===id);if(!p)return;
+  const f=p.finance||{};
+  const owed=(f.invoiced||0)-(f.paid||0);
+  const openTasks=(p.tasks||[]).filter(t=>!t.done);
+  const lines=[
+    `🏗 ${p.name}`,
+    `📍 ${p.address}`,
+    `Status: ${p.status} · ${p.progress}% complete`,
+  ];
+  if(seeMoney()){
+    lines.push('',`💰 Quoted ${fmt(f.quoted)} · Invoiced ${fmt(f.invoiced)} · Paid ${fmt(f.paid)}${owed>0?` · Owed ${fmt(owed)}`:''}`,
+    `Costs to date: ${fmt(tCosts(p))} (labour ${fmt(tHours(p))}, materials ${fmt(tMats(p))})`);
+  }
+  if(openTasks.length){
+    lines.push('',`✅ Open tasks (${openTasks.length}):`);
+    openTasks.slice(0,8).forEach(t=>lines.push(`• ${t.text}${t.who?` — ${t.who}`:''}${t.due?` (due ${fmtDue(t.due)})`:''}`));
+    if(openTasks.length>8)lines.push(`…and ${openTasks.length-8} more`);
+  }
+  const text=lines.join('\n');
+  if(navigator.share){
+    try{await navigator.share({title:p.name,text});}catch(e){/* user cancelled */}
+  }else{
+    copyText(text);showToast('Summary copied — paste into WhatsApp/SMS');
+  }
+}
+function callSub(p){window.location.href='tel:'+p.replace(/\s/g,'');}
+function waSub(p,proj){window.open('https://wa.me/'+p.replace(/\s/g,'').replace(/^0/,'353')+'?text=Hi re: '+encodeURIComponent(proj)+' — ','_blank');}
+function showToast(m){
+  const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),5000);
+  if(m.toLowerCase().includes('fail')||m.toLowerCase().includes('error')){
+    let el=document.getElementById('err-log');
+    if(!el){el=document.createElement('div');el.id='err-log';el.style.cssText='position:fixed;top:70px;left:8px;right:8px;background:rgba(220,38,38,0.95);color:#fff;font-size:13px;font-weight:600;padding:10px 14px;border-radius:10px;z-index:9999;cursor:pointer;line-height:1.4';el.onclick=()=>el.remove();document.body.appendChild(el);}
+    el.textContent='❌ '+m+' (tap to dismiss)';
+  }
+}
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&document.getElementById('auth-screen').style.display!=='none')handleAuth();
+  if(e.key==='Escape'){closeLightbox();closePhotoDetail();document.getElementById('pin-modal').classList.remove('open');}
+});
+
+// ── PATCH 3: Start form persistence before init ──
+setupFormPersistence();
+// ── PWA: service worker + install prompt ──
+// Service worker DISABLED in the teams test build (re-enable for production)
+let deferredInstall=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();deferredInstall=e;
+  const b=document.getElementById('install-btn');
+  if(b)b.style.display='block';
+});
+async function installApp(){
+  if(!deferredInstall)return;
+  deferredInstall.prompt();
+  const {outcome}=await deferredInstall.userChoice;
+  if(outcome==='accepted'){document.getElementById('install-btn').style.display='none';showToast('Installed ✓');}
+  deferredInstall=null;
+}
+window.addEventListener('appinstalled',()=>{const b=document.getElementById('install-btn');if(b)b.style.display='none';});
+init();
+</script>
+</body>
+</html>
